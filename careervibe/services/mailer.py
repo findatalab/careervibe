@@ -20,7 +20,7 @@ import ssl
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
-from email.utils import formataddr
+from email.utils import formataddr, formatdate, make_msgid
 
 from flask import current_app, render_template, url_for
 
@@ -58,6 +58,8 @@ def _send_smtp(mail: Mail) -> None:
     message["To"] = mail.to
     if config.get("MAIL_REPLY_TO"):
         message["Reply-To"] = config["MAIL_REPLY_TO"]
+    message["Date"] = formatdate(localtime=False)
+    message["Message-ID"] = make_msgid(domain=config["MAIL_FROM"].split("@")[-1])
     message.set_content(mail.text)
 
     host = config["MAIL_HOST"]

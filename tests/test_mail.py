@@ -140,3 +140,21 @@ def test_mailer_disabled_backend(app):
     app.config["MAIL_BACKEND"] = "disabled"
     with app.app_context():
         assert mailer.send(mailer.Mail(to="a@b.c", subject="s", text="t")) is False
+
+
+def test_smtp_failure_does_not_break_registration(app, client):
+    app.config.update(
+        MAIL_BACKEND="smtp",
+        MAIL_HOST="127.0.0.1",
+        MAIL_PORT=1,
+        MAIL_TIMEOUT=2,
+        MAIL_USE_TLS=False,
+        MAIL_USE_SSL=False,
+    )
+    response = _register(client, email="offline@example.com", nickname="offline")
+    assert response.status_code == 200
+    assert "отправить не удалось" in response.get_data(as_text=True)
+
+    with app.app_context():
+        row = query("SELECT id FROM users WHERE email = ?", ("offline@example.com",), one=True)
+    assert row is not None
