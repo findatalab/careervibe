@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Администрирование — CareerVibe{% endblock %}
+
+{% block content %}
+<div class="container py-24">
+  <div class="page-head">
+    <h1>Администрирование</h1>
+    <p class="page-head__lead">Модерация жалоб, аккаунтов и вакансий платформы.</p>
+  </div>
+
+  {% include "admin/_nav.html" %}
+
+  <div class="stats mt-24">
+    <div class="stat">
+      <span class="stat__value">{{ stats.users }}</span>
+      <span class="stat__label">Активных аккаунтов</span>
+    </div>
+    <div class="stat">
+      <span class="stat__value">{{ stats.students }}</span>
+      <span class="stat__label">Соискателей</span>
+    </div>
+    <div class="stat">
+      <span class="stat__value">{{ stats.employers }}</span>
+      <span class="stat__label">Компаний и вузов</span>
+    </div>
+    <div class="stat">
+      <span class="stat__value">{{ stats.vacancies }}</span>
+      <span class="stat__label">Опубликованных вакансий</span>
+    </div>
+    <div class="stat">
+      <span class="stat__value">{{ stats.applications }}</span>
+      <span class="stat__label">Откликов</span>
+    </div>
+    <div class="stat">
+      <span class="stat__value">{{ stats.questions }}</span>
+      <span class="stat__label">Вопросов в сообществе</span>
+    </div>
+    <div class="stat">
+      <span class="stat__value">{{ stats.open_reports }}</span>
+      <span class="stat__label">Открытых жалоб</span>
+    </div>
+  </div>
+
+  <div class="grid grid--sidebar mt-24">
+    <section class="card">
+      <div class="row-between">
+        <h2 class="card__title">Последние жалобы</h2>
+        <a class="link-more" href="{{ url_for('admin.reports') }}">Все жалобы</a>
+      </div>
+      {% if recent_reports %}
+        <div class="list mt-16">
+          {% for report in recent_reports %}
+            <div class="list__row">
+              <div class="list__main">
+                <a href="{{ url_for('admin.reports') }}">{{ report.entity_type }} №{{ report.entity_id }}</a>
+                <div class="list__meta">{{ report.reason }} · {{ report.created_at|timeago }}</div>
+              </div>
+              <div class="list__side">
+                <span class="badge badge--warning">Открыта</span>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="notice mt-16 mb-0">Открытых жалоб нет.</p>
+      {% endif %}
+    </section>
+
+    <aside class="sidebar">
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Порядок работы</h2>
+        <ul class="sidebar__list">
+          <li>Жалоба проверяется вручную; решение фиксируется в журнале.</li>
+          <li>Блокировка аккаунта не удаляет его данные.</li>
+          <li>Статус проверки компании влияет на метку в выдаче.</li>
+        </ul>
+      </div>
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Журнал действий</h2>
+        <p class="notice mb-12">Все действия модерации записываются с IP и временем.</p>
+        <a class="btn btn--secondary btn--block" href="{{ url_for('admin.audit') }}">Открыть журнал</a>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

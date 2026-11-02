@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}{{ profile|display_name }} — CareerVibe{% endblock %}
+{% block description %}{{ profile.headline or (profile|display_name ~ ' на CareerVibe') }}{% endblock %}
+
+{% block content %}
+<div class="container">
+  <nav class="breadcrumbs" aria-label="Хлебные крошки">
+    <a href="{{ url_for('public.home') }}">Главная</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ url_for('community.index') }}">Сообщество</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">{{ profile|display_name }}</span>
+  </nav>
+
+  <header class="profile-head">
+    {% if profile.avatar %}
+      <img class="avatar avatar--lg" src="{{ url_for('public.uploaded_file', name=profile.avatar) }}" alt="">
+    {% else %}
+      <span class="avatar avatar--lg avatar--initials">{{ (profile.first_name or profile.nickname)|initials }}</span>
+    {% endif %}
+    <div class="profile-head__main">
+      <h1 class="profile-head__name">{{ profile|display_name }}</h1>
+      <p class="profile-head__headline">{{ profile.headline or ROLES.get(profile.role, '') }}</p>
+      <ul class="profile-head__meta">
+        <li>{{ icon('user', 14) }} {{ ROLES.get(profile.role, '') }}</li>
+        {% if profile.university %}<li>{{ icon('book', 14) }} {{ profile.university }}{% if profile.faculty %}, {{ profile.faculty }}{% endif %}</li>{% endif %}
+        {% if profile.graduation_year %}<li>{{ icon('graduation', 14) }} выпуск {{ profile.graduation_year }}</li>{% endif %}
+        {% if profile.city %}<li>{{ icon('map-pin', 14) }} {{ profile.city }}</li>{% endif %}
+        <li>{{ icon('inbox', 14) }} {{ answers_count }} {{ answers_count|plural('ответ', 'ответа', 'ответов') }} в сообществе</li>
+      </ul>
+    </div>
+    <div class="profile-head__actions">
+      {% if is_me %}
+        <a class="btn btn--secondary" href="{{ url_for('profiles.settings') }}">{{ icon('settings', 16) }} Настройки</a>
+        <a class="btn btn--primary" href="{{ url_for('profiles.resume') }}">Резюме</a>
+      {% elif company %}
+        <a class="btn btn--secondary" href="{{ url_for('public.company', company_id=company.id) }}">Компания</a>
+      {% endif %}
+    </div>
+  </header>
+
+  <div class="grid grid--sidebar py-24">
+    <div>
+      {% if profile.bio %}
+        <section class="card">
+          <h2 class="card__title">О себе</h2>
+          <div class="prose">{{ profile.bio|markdown }}</div>
+        </section>
+      {% endif %}
+
+      {% if resume %}
+        <section class="card {% if profile.bio %}mt-16{% endif %}">
+          <h2 class="card__title">Резюме: {{ resume.title or 'без названия' }}</h2>
+          {% if resume.summary %}<p class="card__text">{{ resume.summary }}</p>{% endif %}
+          {% if resume.skills %}
+            <div class="chips mt-16">
+              {% for skill in resume.skills.split(',') %}
+                {% if skill.strip() %}<span class="chip">{{ skill.strip() }}</span>{% endif %}
+              {% endfor %}
+            </div>
+          {% endif %}
+          {% if resume.experience %}
+            <h3 class="resume-block__title">Опыт</h3>
+            <div class="prose">{{ resume.experience|markdown }}</div>
+          {% endif %}
+          {% if resume.education %}
+            <h3 class="resume-block__title">Образование</h3>
+            <div class="prose">{{ resume.education|markdown }}</div>
+          {% endif %}
+          {% if resume.achievements %}
+            <h3 class="resume-block__title">Достижения</h3>
+            <div class="prose">{{ resume.achievements|markdown }}</div>
+          {% endif %}
+        </section>
+      {% endif %}
+
+      {% if questions %}
+        <section class="card mt-16">
+          <h2 class="card__title">Вопросы в сообществе</h2>
+          <div class="list">
+            {% for question in questions %}
+              <div class="list__row">
+                <div class="list__main">
+                  <a href="{{ url_for('community.question_detail', question_id=question.id) }}">{{ question.title }}</a>
+                </div>
+                <div class="list__side">{{ question.created_at|date }}</div>
+              </div>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+
+      {% if not profile.bio and not resume and not questions %}
+        <div class="empty">
+          <p class="empty__title">Профиль пока не заполнен</p>
+          <p class="empty__text">Пользователь ещё не добавил описание и резюме.</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <aside class="sidebar">
+      {% if can_contact %}
+        <div class="sidebar__block">
+          <h2 class="sidebar__title">Контакты</h2>
+          <ul class="sidebar__list">
+            {% if profile.telegram %}<li>{{ icon('send', 14) }} <a href="https://t.me/{{ profile.telegram }}" rel="noreferrer nofollow" target="_blank">@{{ profile.telegram }}</a></li>{% endif %}
+            {% if profile.website %}<li>{{ icon('link', 14) }} <a href="{{ profile.website }}" rel="noreferrer nofollow" target="_blank">Портфолио</a></li>{% endif %}
+            {% if not profile.telegram and not profile.website %}<li class="muted">Кандидат не указал контакты.</li>{% endif %}
+          </ul>
+        </div>
+      {% elif current_user and current_user.role in ('employer', 'university') %}
+        <div class="sidebar__block">
+          <h2 class="sidebar__title">Контакты соискателя</h2>
+          <p class="notice mb-12">Контакты доступны на тарифах с базой соискателей.</p>
+          <a class="btn btn--secondary btn--block" href="{{ url_for('employer.billing') }}">Посмотреть тарифы</a>
+        </div>
+      {% endif %}
+
+      {% if profile.skills %}
+        <div class="sidebar__block">
+          <h2 class="sidebar__title">Навыки</h2>
+          <div class="chips">
+            {% for skill in profile.skills.split(',') %}
+              {% if skill.strip() %}<span class="chip">{{ skill.strip() }}</span>{% endif %}
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Участие</h2>
+        <ul class="stat-list">
+          <li><span class="stat-list__value">{{ answers_count }}</span> {{ answers_count|plural('ответ', 'ответа', 'ответов') }}</li>
+          <li><span class="stat-list__value">{{ questions|length }}</span> {{ questions|length|plural('вопрос', 'вопроса', 'вопросов') }}</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

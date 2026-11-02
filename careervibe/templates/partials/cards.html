@@ -1,0 +1,54 @@
+{% macro vacancy_card(v) -%}
+<article class="card vacancy-card">
+  <div class="vacancy-card__top">
+    <div>
+      <h3 class="vacancy__title">
+        <a href="{{ url_for('jobs.detail', vacancy_id=v.id) }}">{{ v.title }}</a>
+      </h3>
+      <div class="vacancy-card__company">
+        <span>{{ v.company_name }}</span>
+        {% if v.company_verified %}<span class="badge badge--success">{{ icon('check', 13) }} Проверена</span>{% endif %}
+      </div>
+    </div>
+    {% if v.salary_from or v.salary_to %}
+      <div class="salary">{{ v|salary }}</div>
+    {% endif %}
+  </div>
+
+  <div class="vacancy__meta">
+    <span>{{ icon('briefcase', 15) }} {{ EMPLOYMENT.get(v.employment, v.employment) }}</span>
+    {% if v.city %}<span>{{ icon('map-pin', 15) }} {{ v.city }}</span>{% endif %}
+    <span>{{ icon('clock', 15) }} {{ WORK_MODES.get(v.work_mode, v.work_mode) }}</span>
+  </div>
+
+  {% if v.skills %}
+    <div class="vacancy-card__skills">
+      {% for skill in v.skills.split(',')[:5] %}
+        <span class="chip">{{ skill.strip() }}</span>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="card__footer">
+    <span class="notice">
+      {% if v.published_at %}Опубликовано {{ v.published_at|date }}{% else %}Черновик{% endif %}
+      {% if v.boosted_until %} · продвигается{% endif %}
+    </span>
+    <a class="btn btn--secondary btn--sm" href="{{ url_for('jobs.detail', vacancy_id=v.id) }}">Подробнее</a>
+  </div>
+</article>
+{%- endmacro %}
+
+{% macro question_row(q) -%}
+<div class="list__row">
+  <div class="list__main">
+    <h3 class="card__title"><a href="{{ url_for('community.question_detail', question_id=q.id) }}">{{ q.title }}</a></h3>
+    <div class="card__meta">
+      <span>{{ q.nickname or q.first_name }}</span>
+      <span>{{ q.created_at|timeago }}</span>
+      <span>{{ icon('check', 14) }} {{ q.answers_count }} {{ q.answers_count|plural('ответ', 'ответа', 'ответов') }}</span>
+      {% if q.votes %}<span>{{ q.votes }} {{ q.votes|plural('голос', 'голоса', 'голосов') }}</span>{% endif %}
+    </div>
+  </div>
+</div>
+{%- endmacro %}

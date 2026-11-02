@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Контакты — CareerVibe{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <h1>Контакты</h1>
+    <p class="page-head__lead">Пишите по вопросам сотрудничества, модерации и доступа к базе соискателей.</p>
+  </div>
+
+  <div class="grid grid--sidebar py-24">
+    <div class="card">
+      <h2 class="card__title">Поддержка</h2>
+      <dl class="facts">
+        <div class="facts__item">
+          <dt>Почта</dt>
+          <dd><a href="mailto:{{ contact_email }}">{{ contact_email }}</a></dd>
+        </div>
+        {% if support_telegram %}
+          <div class="facts__item">
+            <dt>Telegram</dt>
+            <dd><a href="https://t.me/{{ support_telegram }}" rel="nofollow noopener noreferrer" target="_blank">@{{ support_telegram }}</a></dd>
+          </div>
+        {% endif %}
+        <div class="facts__item">
+          <dt>Режим ответа</dt>
+          <dd>Рабочие дни, в течение суток</dd>
+        </div>
+      </dl>
+
+      <h2 class="card__title mt-24">Сотрудничество</h2>
+      <p class="card__text">
+        Карьерные центры и вузы подключаются к базе студентов и публикуют стажировки партнёров.
+        Работодатели получают доступ к поиску кандидатов на тарифах «Старт» и «Бизнес».
+      </p>
+      <a class="btn btn--primary" href="{{ url_for('auth.register', account='employer') }}">Создать аккаунт компании</a>
+
+      <h2 class="card__title mt-24">Модерация</h2>
+      <p class="card__text mb-0">
+        Жалобы обрабатываются через кнопку «Пожаловаться» на странице объекта. Решения фиксируются в журнале,
+        оспорить решение можно письмом на адрес поддержки.
+      </p>
+    </div>
+
+    <aside class="sidebar">
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Реквизиты</h2>
+        <p class="notice mb-0">
+          Проект развивается как платформа для карьерных центров и вузов. Реквизиты для договоров предоставляются по запросу.
+        </p>
+      </div>
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Документы</h2>
+        <ul class="sidebar__list">
+          <li><a href="{{ url_for('public.rules') }}">Правила платформы</a></li>
+          <li><a href="{{ url_for('public.privacy') }}">Политика конфиденциальности</a></li>
+          <li><a href="{{ url_for('public.about') }}">О платформе</a></li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

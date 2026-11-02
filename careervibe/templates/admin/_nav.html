@@ -1,0 +1,8 @@
+<nav class="tabs" aria-label="Разделы администрирования">
+  <a href="{{ url_for('admin.index') }}"{% if request.endpoint == 'admin.index' %} aria-current="page"{% endif %}>Обзор</a>
+  <a href="{{ url_for('admin.reports') }}"{% if request.endpoint == 'admin.reports' %} aria-current="page"{% endif %}>Жалобы</a>
+  <a href="{{ url_for('admin.users') }}"{% if request.endpoint == 'admin.users' %} aria-current="page"{% endif %}>Пользователи</a>
+  <a href="{{ url_for('admin.companies') }}"{% if request.endpoint == 'admin.companies' %} aria-current="page"{% endif %}>Компании</a>
+  <a href="{{ url_for('admin.vacancies') }}"{% if request.endpoint == 'admin.vacancies' %} aria-current="page"{% endif %}>Вакансии</a>
+  <a href="{{ url_for('admin.audit') }}"{% if request.endpoint == 'admin.audit' %} aria-current="page"{% endif %}>Журнал</a>
+</nav>

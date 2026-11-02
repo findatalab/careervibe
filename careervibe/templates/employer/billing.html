@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Тарифы — CareerVibe{% endblock %}
+
+{% block content %}
+<div class="container">
+  <nav class="breadcrumbs" aria-label="Хлебные крошки">
+    <a href="{{ url_for('employer.dashboard') }}">Кабинет</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Тарифы</span>
+  </nav>
+
+  <div class="page-head">
+    <h1>Тарифы для работодателей и вузов</h1>
+    <p class="page-head__lead">
+      Публикация вакансий, база соискателей и продвижение. Смена тарифа доступна владельцу аккаунта.
+    </p>
+  </div>
+
+  {% if not payments %}
+    <div class="alert alert--info mt-16">
+      {{ icon('info', 18) }}
+      <div>
+        <p class="mb-0">Онлайн-оплата пока не подключена: тарифы можно включить в демонстрационном режиме, чтобы протестировать возможности кабинета.</p>
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="grid grid--3 py-24">
+    {% for key, plan in plans.items() %}
+      {% set is_current = current.name == plan.name %}
+      <article class="card{% if is_current %} card--current{% endif %}">
+        <div class="row-between">
+          <h2 class="card__title mb-0">{{ plan.name }}</h2>
+          {% if is_current %}<span class="badge badge--info">Текущий</span>{% endif %}
+        </div>
+
+        <p class="score__value mt-16">
+          {% if plan.price %}
+            {{ plan.price|money }} <span class="score__caption">{{ plan.period }}</span>
+          {% else %}
+            Бесплатно
+          {% endif %}
+        </p>
+
+        <ul class="sidebar__list mt-16">
+          {% for feature in plan.features %}
+            <li>{{ feature }}</li>
+          {% endfor %}
+        </ul>
+
+        <div class="card__footer">
+          {% if is_current %}
+            <span class="muted small">Активен на аккаунте «{{ company.name }}»</span>
+          {% else %}
+            <form method="post" action="{{ url_for('employer.activate_plan') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="plan" value="{{ key }}">
+              <button class="btn btn--primary btn--block" type="submit">
+                {% if plan.price %}Перейти на «{{ plan.name }}»{% else %}Вернуться на базовый{% endif %}
+              </button>
+            </form>
+          {% endif %}
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+
+  <div class="grid grid--sidebar">
+    <div>
+      <section class="card">
+        <h2 class="card__title">Как работает продвижение</h2>
+        <p class="card__text">
+          Продвинутая вакансия показывается выше остальных в выдаче и на главной странице. Срок продвижения — 7 дней,
+          количество включено в тариф: «Старт» — 3 в месяц, «Бизнес» — 10 в месяц.
+        </p>
+        <p class="card__text mb-0">
+          Использовано в этом месяце: {{ used_boosts }}. Продвижение запускается из списка вакансий.
+        </p>
+      </section>
+
+      <section class="card mt-16">
+        <h2 class="card__title">Оплата и счета</h2>
+        <p class="card__text">
+          Для юридических лиц выставляем счёт и закрывающие документы. Напишите на
+          <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>, указав название компании и тариф.
+        </p>
+      </section>
+    </div>
+
+    <aside class="sidebar">
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Что входит в платные тарифы</h2>
+        <ul class="sidebar__list">
+          <li>Поиск по базе соискателей с фильтрами.</li>
+          <li>Контакты для приглашения на стажировку.</li>
+          <li>Продвижение вакансий в выдаче.</li>
+          <li>Смена статусов кандидатов и заметки.</li>
+        </ul>
+      </div>
+
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Вуз или карьерный центр</h2>
+        <p class="notice mb-12">Для университетов действует тот же набор тарифов: вакансии, стажировки и база студентов.</p>
+        <a class="btn btn--secondary btn--block" href="{{ url_for('public.contacts') }}">Связаться с нами</a>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

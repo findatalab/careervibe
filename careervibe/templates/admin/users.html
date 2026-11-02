@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "partials/pagination.html" import pager with context %}
+
+{% block title %}Пользователи — администрирование{% endblock %}
+
+{% block content %}
+<div class="container py-24">
+  <div class="page-head">
+    <h1>Пользователи</h1>
+    <p class="page-head__lead">Найдено: {{ total }}. Блокировка скрывает аккаунт из выдачи, данные сохраняются.</p>
+  </div>
+
+  {% include "admin/_nav.html" %}
+
+  <form class="search-form mt-16" method="get" action="{{ url_for('admin.users') }}">
+    <div class="search-form__row">
+      <input class="input" type="search" name="q" value="{{ q }}" placeholder="Имя, ник или почта" maxlength="120" aria-label="Поиск пользователей">
+      <select class="select" name="role" aria-label="Роль">
+        <option value="">Все роли</option>
+        {% for key, label in roles.items() %}
+          <option value="{{ key }}" {% if role == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn btn--primary" type="submit">Найти</button>
+      <a class="btn btn--ghost" href="{{ url_for('admin.users') }}">Сбросить</a>
+    </div>
+  </form>
+
+  {% if users %}
+    <div class="table-wrap mt-16">
+      <table class="table">
+        <caption class="visually-hidden">Список пользователей</caption>
+        <thead>
+          <tr>
+            <th scope="col">Пользователь</th>
+            <th scope="col">Роль</th>
+            <th scope="col">Регистрация</th>
+            <th scope="col">Статус</th>
+            <th scope="col"><span class="visually-hidden">Действия</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for user in users %}
+            <tr>
+              <td>
+                <a href="{{ url_for('profiles.detail', user_id=user.id) }}">{{ user.nickname }}</a>
+                <div class="list__meta">{{ user.email }}{% if user.university %} · {{ user.university }}{% endif %}</div>
+              </td>
+              <td>
+                <form class="inline-form" method="post" action="{{ url_for('admin.user_role', user_id=user.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <select class="select" name="role" aria-label="Роль пользователя {{ user.nickname }}">
+                    {% for key, label in roles.items() %}
+                      <option value="{{ key }}" {% if user.role == key %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                  <button class="link-button" type="submit">Сохранить</button>
+                </form>
+              </td>
+              <td class="nowrap">{{ user.created_at|date }}</td>
+              <td>
+                <span class="badge badge--{% if user.is_active %}success{% else %}muted{% endif %}">
+                  {% if user.is_active %}Активен{% else %}Заблокирован{% endif %}
+                </span>
+              </td>
+              <td>
+                <form class="inline-form" method="post" action="{{ url_for('admin.user_status', user_id=user.id) }}"
+                      {% if user.is_active %}data-confirm="Заблокировать аккаунт {{ user.nickname }}?"{% endif %}>
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="action" value="{{ 'block' if user.is_active else 'unblock' }}">
+                  <button class="link-button{% if user.is_active %} link-button--danger{% endif %}" type="submit">
+                    {% if user.is_active %}Заблокировать{% else %}Разблокировать{% endif %}
+                  </button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {{ pager(page_obj) }}
+  {% else %}
+    <div class="empty mt-24">
+      <p class="empty__title">Никого не нашли</p>
+      <p class="empty__text">Измените условия поиска.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

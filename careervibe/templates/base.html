@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ site_name }} — вакансии и сообщество для студентов{% endblock %}</title>
+  <meta name="description" content="{% block description %}Стажировки и первые рабочие места для студентов и выпускников, разбор резюме и профессиональное сообщество.{% endblock %}">
+  <meta name="theme-color" content="#2F4F8D">
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<a class="skip-link" href="#main">Перейти к содержанию</a>
+
+<div class="topbar">
+  <div class="container topbar__inner">
+    <a href="{{ url_for('public.about') }}">Карьерным центрам и вузам</a>
+    <a href="{{ url_for('public.home') }}#employers">Работодателям</a>
+    <a href="{{ url_for('public.help_page') }}">Помощь</a>
+    <span class="topbar__spacer"></span>
+    {% if contact_email %}
+      <a class="topbar__meta" href="mailto:{{ contact_email }}">{{ contact_email }}</a>
+    {% endif %}
+    <a class="topbar__meta topbar__hide-sm" href="{{ url_for('public.rules') }}">Правила</a>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="container masthead__inner">
+    <a class="brand" href="{{ url_for('public.home') }}">
+      <span class="brand__name">Career<span>Vibe</span></span>
+      <span class="brand__desc">Вакансии и сообщество для студентов</span>
+    </a>
+
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-nav-toggle>
+      {{ icon('menu', 20) }}
+      <span class="visually-hidden">Меню</span>
+    </button>
+
+    <nav class="nav" id="site-nav" aria-label="Основная навигация">
+      <a href="{{ url_for('jobs.index') }}" {% if request.endpoint == 'jobs.index' %}aria-current="page"{% endif %}>Вакансии</a>
+      <a href="{{ url_for('community.index') }}" {% if request.endpoint and request.endpoint.startswith('community.') %}aria-current="page"{% endif %}>Сообщество</a>
+      <a href="{{ url_for('public.companies') }}" {% if request.endpoint in ('public.companies', 'public.company') %}aria-current="page"{% endif %}>Компании</a>
+      <a href="{{ url_for('public.about') }}" {% if request.endpoint == 'public.about' %}aria-current="page"{% endif %}>О платформе</a>
+    </nav>
+
+    <div class="userbar">
+      {% if current_user %}
+        <details class="usermenu">
+          <summary>
+            <span class="avatar avatar--sm">
+              {% if current_user.avatar %}
+                <img src="{{ url_for('public.uploaded_file', name=current_user.avatar) }}" alt="">
+              {% else %}
+                {{ current_user|display_name|initials }}
+              {% endif %}
+            </span>
+            <span>{{ current_user|display_name }}</span>
+          </summary>
+          <div class="usermenu__panel">
+            {% if current_user.role == 'admin' %}
+              <a href="{{ url_for('admin.index') }}">Администрирование</a>
+            {% elif current_user.role in ('employer', 'university') %}
+              <a href="{{ url_for('employer.dashboard') }}">Кабинет работодателя</a>
+              <a href="{{ url_for('employer.vacancies') }}">Мои вакансии</a>
+              <a href="{{ url_for('profiles.talent') }}">База соискателей</a>
+              <a href="{{ url_for('employer.company_edit') }}">Профиль компании</a>
+              <a href="{{ url_for('employer.billing') }}">Тариф и оплата</a>
+            {% else %}
+              <a href="{{ url_for('profiles.dashboard') }}">Личный кабинет</a>
+              <a href="{{ url_for('profiles.resume') }}">Моё резюме</a>
+              <a href="{{ url_for('jobs.my_applications') }}">Мои отклики</a>
+              <a href="{{ url_for('assessment.index') }}">Оценка резюме</a>
+            {% endif %}
+            <div class="usermenu__sep"></div>
+            <a href="{{ url_for('profiles.detail', user_id=current_user.id) }}">Публичный профиль</a>
+            <a href="{{ url_for('profiles.settings') }}">Настройки</a>
+            <div class="usermenu__sep"></div>
+            <form method="post" action="{{ url_for('auth.logout') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit">Выйти</button>
+            </form>
+          </div>
+        </details>
+      {% else %}
+        <a class="btn btn--secondary btn--sm" href="{{ url_for('auth.login') }}">Войти</a>
+        <a class="btn btn--primary btn--sm" href="{{ url_for('auth.register') }}">Регистрация</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <div class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack" role="status" aria-live="polite">
+          {% for category, message in messages %}
+            {% set tone = category if category in ('success', 'error', 'warning', 'info') else 'info' %}
+            <div class="flash flash--{{ tone }}">
+              <span class="flash__icon">
+                {% if tone == 'success' %}{{ icon('check', 18) }}
+                {% elif tone == 'error' %}{{ icon('alert', 18) }}
+                {% elif tone == 'warning' %}{{ icon('info', 18) }}
+                {% else %}{{ icon('info', 18) }}{% endif %}
+              </span>
+              <span>{{ message }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+  </div>
+
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer__grid">
+      <div>
+        <div class="footer__brand">CareerVibe</div>
+        <p class="footer__desc">Платформа для поиска стажировок и первых рабочих мест, разбора резюме и профессионального сообщества студентов.</p>
+      </div>
+      <div>
+        <div class="footer__title">Соискателям</div>
+        <ul class="footer__list">
+          <li><a href="{{ url_for('jobs.index') }}">Вакансии и стажировки</a></li>
+          <li><a href="{{ url_for('community.index') }}">Сообщество</a></li>
+          <li><a href="{{ url_for('assessment.index') }}">Оценка резюме</a></li>
+          <li><a href="{{ url_for('public.help_page') }}">Помощь</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer__title">Работодателям</div>
+        <ul class="footer__list">
+          <li><a href="{{ url_for('auth.register') }}">Создать аккаунт</a></li>
+          <li><a href="{{ url_for('employer.billing') }}">Тарифы</a></li>
+          <li><a href="{{ url_for('profiles.talent') }}">База соискателей</a></li>
+          <li><a href="{{ url_for('public.companies') }}">Компании</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer__title">Проект</div>
+        <ul class="footer__list">
+          <li><a href="{{ url_for('public.about') }}">О платформе</a></li>
+          <li><a href="{{ url_for('public.rules') }}">Правила</a></li>
+          <li><a href="{{ url_for('public.contacts') }}">Контакты</a></li>
+          <li><a href="{{ url_for('public.privacy') }}">Политика конфиденциальности</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer__bottom">
+      <span>© {{ current_year }} CareerVibe. Все права защищены.</span>
+      <span>Сделано для карьерных центров, вузов и начинающих специалистов.</span>
+    </div>
+  </div>
+</footer>
+
+<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

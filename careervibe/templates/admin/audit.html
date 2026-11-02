@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Журнал действий — администрирование{% endblock %}
+
+{% block content %}
+<div class="container py-24">
+  <div class="page-head">
+    <h1>Журнал действий</h1>
+    <p class="page-head__lead">Последние 200 записей: изменение статусов, модерация и проверка компаний.</p>
+  </div>
+
+  {% include "admin/_nav.html" %}
+
+  {% if entries %}
+    <div class="table-wrap mt-16">
+      <table class="table">
+        <caption class="visually-hidden">Журнал действий</caption>
+        <thead>
+          <tr>
+            <th scope="col">Время</th>
+            <th scope="col">Действие</th>
+            <th scope="col">Объект</th>
+            <th scope="col">Пользователь</th>
+            <th scope="col">Детали</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entry in entries %}
+            <tr>
+              <td class="nowrap">{{ entry.created_at|date }}</td>
+              <td><code>{{ entry.action }}</code></td>
+              <td>
+                {% if entry.entity_type %}
+                  {{ entry.entity_type }} №{{ entry.entity_id }}
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+              <td class="small">{{ entry.actor_id or 'система' }}</td>
+              <td class="small muted">{{ entry.meta or '—' }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty mt-24">
+      <p class="empty__title">Журнал пуст</p>
+      <p class="empty__text">Записи появляются после действий модерации и изменения статусов.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

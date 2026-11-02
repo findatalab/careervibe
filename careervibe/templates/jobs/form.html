@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}{% if vacancy %}Редактирование вакансии{% else %}Новая вакансия{% endif %} — CareerVibe{% endblock %}
+{% block description %}Публикация стажировки или вакансии для студентов и начинающих специалистов.{% endblock %}
+
+{% block content %}
+<div class="container">
+  <nav class="breadcrumbs" aria-label="Хлебные крошки">
+    <a href="{{ url_for('employer.dashboard') }}">Кабинет</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ url_for('employer.vacancies') }}">Вакансии</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">{% if vacancy %}Редактирование{% else %}Новая вакансия{% endif %}</span>
+  </nav>
+
+  <div class="page-head">
+    <h1>{% if vacancy %}Редактирование вакансии{% else %}Новая вакансия{% endif %}</h1>
+    <p class="page-head__lead">
+      Опишите задачи, требования и условия. Публикуйте только реальные позиции для студентов
+      и начинающих специалистов — модератор проверяет вакансии.
+    </p>
+  </div>
+
+  {% if company %}
+    <div class="alert">
+      Вакансия публикуется от имени компании <strong>{{ company.name }}</strong>.
+      {% if company.plan == 'free' %}Базовый тариф: одна активная вакансия.{% endif %}
+    </div>
+  {% endif %}
+
+  <div class="grid grid--sidebar py-24">
+    <form class="form" method="post" enctype="multipart/form-data"
+          action="{% if vacancy %}{{ url_for('jobs.edit', vacancy_id=vacancy.id) }}{% else %}{{ url_for('jobs.create') }}{% endif %}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="card">
+        <h2 class="card__title">Основное</h2>
+        <div class="form">
+          <div class="field">
+            <label class="field__label" for="title">Название вакансии <span class="field__req">*</span></label>
+            <input class="input {% if errors.title %}input--invalid{% endif %}" id="title" type="text" name="title" value="{{ data.get('title') or '' }}" maxlength="120" required>
+            {% if errors.title %}<span class="field__error">{{ errors.title }}</span>{% endif %}
+            <span class="field__hint">Например: «Стажёр-аналитик, финансы» или «Junior Python-разработчик».</span>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="description">Описание вакансии <span class="field__req">*</span></label>
+            <textarea class="textarea {% if errors.description %}textarea--invalid{% endif %}" id="description" name="description" rows="8" required>{{ data.get('description') or '' }}</textarea>
+            {% if errors.description %}<span class="field__error">{{ errors.description }}</span>{% endif %}
+            <span class="field__hint">Чем занимается команда, какие задачи у позиции, что получит стажёр.</span>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label class="field__label" for="employment">Тип занятости</label>
+              <select class="select" id="employment" name="employment">
+                {% for key, label in EMPLOYMENT.items() %}
+                  <option value="{{ key }}" {% if data.get('employment') == key %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field">
+              <label class="field__label" for="work_mode">Формат работы</label>
+              <select class="select" id="work_mode" name="work_mode">
+                {% for key, label in WORK_MODES.items() %}
+                  <option value="{{ key }}" {% if data.get('work_mode') == key %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label class="field__label" for="city">Город</label>
+              <input class="input" id="city" type="text" name="city" value="{{ data.get('city') or '' }}" maxlength="80" placeholder="Москва">
+            </div>
+            <div class="field">
+              <label class="field__label" for="skills">Ключевые навыки</label>
+              <input class="input" id="skills" type="text" name="skills" value="{{ data.get('skills') or '' }}" maxlength="600" placeholder="SQL, Excel, Python">
+              <span class="field__hint">Через запятую. По ним работает поиск и оценка резюме.</span>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label class="field__label" for="salary_from">Доход от, ₽</label>
+              <input class="input {% if errors.salary_from %}input--invalid{% endif %}" id="salary_from" type="number" min="0" max="10000000" step="1000" name="salary_from" value="{{ data.get('salary_from') or '' }}">
+              {% if errors.salary_from %}<span class="field__error">{{ errors.salary_from }}</span>{% endif %}
+            </div>
+            <div class="field">
+              <label class="field__label" for="salary_to">Доход до, ₽</label>
+              <input class="input {% if errors.salary_to %}input--invalid{% endif %}" id="salary_to" type="number" min="0" max="10000000" step="1000" name="salary_to" value="{{ data.get('salary_to') or '' }}">
+              {% if errors.salary_to %}<span class="field__error">{{ errors.salary_to }}</span>{% endif %}
+              <span class="field__hint">Оставьте пустым, если доход не указывается.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card__title">Требования и задачи</h2>
+        <div class="form">
+          <div class="field">
+            <label class="field__label" for="responsibilities">Задачи</label>
+            <textarea class="textarea" id="responsibilities" name="responsibilities" rows="6" maxlength="4000" placeholder="Что предстоит делать">{{ data.get('responsibilities') or '' }}</textarea>
+            {% if errors.responsibilities %}<span class="field__error">{{ errors.responsibilities }}</span>{% endif %}
+          </div>
+          <div class="field">
+            <label class="field__label" for="requirements">Требования</label>
+            <textarea class="textarea" id="requirements" name="requirements" rows="6" maxlength="4000" placeholder="Что важно уметь и знать">{{ data.get('requirements') or '' }}</textarea>
+            {% if errors.requirements %}<span class="field__error">{{ errors.requirements }}</span>{% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card__title">Отборочные вопросы</h2>
+        <p class="card__text mb-16">
+          До трёх вопросов с вариантами ответа. Ответы придут вместе с откликом, балл за тест
+          увидит работодатель. Поле «Верный вариант» — номер правильного ответа.
+        </p>
+        {% if errors.quiz %}<div class="alert alert--danger">{{ errors.quiz }}</div>{% endif %}
+
+        {% for i in range(1, 4) %}
+          {% set question = quiz[i - 1] if quiz and quiz|length >= i else none %}
+          <div class="form__section">
+            <h3 class="form__section-title">Вопрос {{ i }}</h3>
+            <div class="field">
+              <label class="field__label" for="quiz_{{ i }}_text">Текст вопроса</label>
+              <input class="input" id="quiz_{{ i }}_text" type="text" name="quiz_{{ i }}_text" maxlength="300" value="{{ question.text if question else '' }}">
+            </div>
+            <div class="field-row mb-12">
+              {% for slot in range(1, 5) %}
+                <div class="field">
+                  <label class="field__label" for="quiz_{{ i }}_option_{{ slot }}">Вариант {{ slot }}</label>
+                  <input class="input" id="quiz_{{ i }}_option_{{ slot }}" type="text" name="quiz_{{ i }}_option_{{ slot }}" maxlength="160"
+                         value="{{ question.options[slot - 1] if question and question.options|length >= slot else '' }}">
+                </div>
+              {% endfor %}
+            </div>
+            <div class="field" style="max-width:220px">
+              <label class="field__label" for="quiz_{{ i }}_correct">Верный вариант</label>
+              <select class="select" id="quiz_{{ i }}_correct" name="quiz_{{ i }}_correct">
+                {% for slot in range(1, 5) %}
+                  <option value="{{ slot - 1 }}" {% if question and question.correct == slot - 1 %}selected{% endif %}>{{ slot }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn--primary" type="submit" name="publish" value="1">{% if vacancy and vacancy.status == 'published' %}Сохранить{% else %}Опубликовать{% endif %}</button>
+        <button class="btn btn--secondary" type="submit" name="draft" value="1">Сохранить черновик</button>
+        <a class="btn btn--ghost" href="{{ url_for('employer.vacancies') }}">Отмена</a>
+      </div>
+    </form>
+
+    <aside class="sidebar">
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Как написать вакансию</h2>
+        <ul class="sidebar__list">
+          <li>Укажите конкретные задачи, а не общие слова о развитии.</li>
+          <li>Опишите, какой опыт будет считаться достаточным.</li>
+          <li>Пишите про реальную оплату и формат работы.</li>
+          <li>Не используйте дискриминационные требования.</li>
+        </ul>
+      </div>
+
+      {% if vacancy %}
+        <div class="sidebar__block">
+          <h2 class="sidebar__title">Состояние</h2>
+          <p class="notice mb-12">
+            {% set tone = 'success' if vacancy.status == 'published' else ('warning' if vacancy.status == 'draft' else 'muted') %}
+            <span class="badge badge--{{ tone }}">{{ VACANCY_STATUSES.get(vacancy.status, vacancy.status) }}</span>
+          </p>
+          <p class="notice mb-12">{{ vacancy.views }} {{ vacancy.views|plural('просмотр', 'просмотра', 'просмотров') }}</p>
+          <a class="btn btn--secondary btn--sm btn--block" href="{{ url_for('jobs.vacancy_applications', vacancy_id=vacancy.id) }}">Отклики</a>
+        </div>
+
+        <div class="sidebar__block">
+          <h2 class="sidebar__title">Удаление</h2>
+          <p class="notice mb-12">Вакансия удаляется вместе с откликами. Действие необратимо.</p>
+          <form method="post" action="{{ url_for('jobs.delete', vacancy_id=vacancy.id) }}" data-confirm="Удалить вакансию и все отклики?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn--danger btn--sm btn--block" type="submit">Удалить вакансию</button>
+          </form>
+        </div>
+      {% endif %}
+    </aside>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Регистрация — CareerVibe{% endblock %}
+{% block description %}Создайте аккаунт соискателя или работодателя на CareerVibe.{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="auth">
+    <div class="auth__form">
+      <div class="page-head">
+        <h1>Регистрация</h1>
+        <p class="page-head__lead">Соискателям — отклики и проверка резюме. Компаниям и вузам — вакансии и отклики с оценкой.</p>
+      </div>
+
+      <form class="form" method="post" action="{{ url_for('auth.register') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="field">
+          <span class="field__label">Тип аккаунта</span>
+          <div class="segmented" role="radiogroup" aria-label="Тип аккаунта">
+            <label>
+              <input type="radio" name="account" value="student" {% if form.account != 'employer' %}checked{% endif %}>
+              <span>Соискатель</span>
+            </label>
+            <label>
+              <input type="radio" name="account" value="employer" {% if form.account == 'employer' %}checked{% endif %}>
+              <span>Компания или вуз</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="field__label" for="first_name">Имя <span class="field__req">*</span></label>
+            <input class="input" id="first_name" type="text" name="first_name" value="{{ form.first_name }}" autocomplete="given-name" required maxlength="60">
+          </div>
+          <div class="field">
+            <label class="field__label" for="last_name">Фамилия <span class="field__req">*</span></label>
+            <input class="input" id="last_name" type="text" name="last_name" value="{{ form.last_name }}" autocomplete="family-name" required maxlength="60">
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="nickname">Имя на платформе <span class="field__req">*</span></label>
+          <input class="input" id="nickname" type="text" name="nickname" value="{{ form.nickname }}" required minlength="3" maxlength="32" autocomplete="username">
+          <span class="field__hint">3–32 символа: буквы, цифры, точка, дефис или подчёркивание. Видно другим участникам.</span>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="email">Почта <span class="field__req">*</span></label>
+          <input class="input" id="email" type="email" name="email" value="{{ form.email }}" required maxlength="120" autocomplete="email">
+          <span class="field__hint">Используется для входа. Учебную почту вуза указывать предпочтительнее.</span>
+        </div>
+
+        <div data-employer-only {% if form.account != 'employer' %}hidden{% endif %}>
+          <div class="field">
+            <label class="field__label" for="company_name">Название компании или вуза <span class="field__req">*</span></label>
+            <input class="input" id="company_name" type="text" name="company_name" value="{{ form.company_name }}" maxlength="120">
+          </div>
+          <div class="field mt-16">
+            <label class="field__label" for="kind">Тип организации</label>
+            <select class="select" id="kind" name="kind">
+              {% for key, label in COMPANY_KINDS.items() %}
+                <option value="{{ key }}" {% if form.kind == key %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="field__label" for="password">Пароль <span class="field__req">*</span></label>
+            <input class="input" id="password" type="password" name="password" required minlength="8" autocomplete="new-password">
+            <span class="field__hint">Не меньше 8 символов, буквы и цифры.</span>
+          </div>
+          <div class="field">
+            <label class="field__label" for="password_confirm">Пароль ещё раз <span class="field__req">*</span></label>
+            <input class="input" id="password_confirm" type="password" name="password_confirm" required autocomplete="new-password">
+          </div>
+        </div>
+
+        <label class="checkbox">
+          <input type="checkbox" name="agree" value="1" required>
+          <span>Согласен с <a href="{{ url_for('public.rules') }}">правилами платформы</a> и <a href="{{ url_for('public.privacy') }}">политикой конфиденциальности</a>.</span>
+        </label>
+
+        <div class="form__actions">
+          <button class="btn btn--primary" type="submit">Создать аккаунт</button>
+          <a class="btn btn--ghost" href="{{ url_for('auth.login') }}">У меня уже есть аккаунт</a>
+        </div>
+      </form>
+    </div>
+
+    <aside class="auth__aside">
+      <h2>Как это работает</h2>
+      <ul>
+        <li>Заполните профиль и резюме — их видят только работодатели с доступом к базе соискателей.</li>
+        <li>Откликайтесь на вакансии: работодатель получает оценку соответствия вашего резюме.</li>
+        <li>Проходите отборочные вопросы прямо в форме отклика.</li>
+        <li>Следите за статусами: новый, просмотрен, шорт-лист, приглашение.</li>
+      </ul>
+      <p class="field__hint mt-16">Работодатели проходят проверку модератором перед публикацией вакансий.</p>
+    </aside>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}Отклики: {{ vacancy.title }} — CareerVibe{% endblock %}
+
+{% block content %}
+<div class="container">
+  <nav class="breadcrumbs" aria-label="Хлебные крошки">
+    <a href="{{ url_for('employer.dashboard') }}">Кабинет</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ url_for('employer.vacancies') }}">Вакансии</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Отклики</span>
+  </nav>
+
+  <div class="page-head">
+    <div class="page-head__row">
+      <div>
+        <h1>Отклики на «{{ vacancy.title }}»</h1>
+        <p class="page-head__lead">
+          Кандидаты отсортированы по оценке соответствия. Оценка учитывает навыки, опыт,
+          образование, формат работы и сопроводительное письмо.
+        </p>
+      </div>
+      <a class="btn btn--secondary" href="{{ url_for('jobs.detail', vacancy_id=vacancy.id) }}">Открыть вакансию</a>
+    </div>
+  </div>
+
+  <div class="py-24">
+    {% if applications %}
+      <div class="stack">
+        {% for application in applications %}
+          {% set tone = APPLICATION_TONES.get(application.status, 'muted') %}
+          <article class="card">
+            <div class="row-between">
+              <div class="candidate">
+                {% if application.avatar %}
+                  <img class="avatar" src="{{ url_for('public.uploaded_file', name=application.avatar) }}" alt="">
+                {% else %}
+                  <span class="avatar avatar--initials">{{ (application.first_name or application.nickname)|initials }}</span>
+                {% endif %}
+                <div>
+                  <h2 class="card__title">
+                    <a href="{{ url_for('profiles.detail', user_id=application.user_id) }}">{{ application|display_name }}</a>
+                  </h2>
+                  <p class="card__meta">
+                    {% if application.university %}{{ application.university }}{% if application.faculty %}, {{ application.faculty }}{% endif %}{% endif %}
+                    {% if application.graduation_year %} · выпуск {{ application.graduation_year }}{% endif %}
+                    {% if application.city %} · {{ application.city }}{% endif %}
+                    · отклик {{ application.created_at|date }}
+                  </p>
+                </div>
+              </div>
+              <span class="badge badge--{{ tone }}">{{ statuses.get(application.status, application.status) }}</span>
+            </div>
+
+            <dl class="facts mt-16">
+              <div class="facts__item">
+                <dt>Соответствие</dt>
+                <dd>{% if application.match_score is not none %}{{ application.match_score }} из 100{% else %}—{% endif %}</dd>
+              </div>
+              <div class="facts__item">
+                <dt>Тест</dt>
+                <dd>{% if application.quiz_total %}{{ application.quiz_score }} из {{ application.quiz_total }}{% else %}—{% endif %}</dd>
+              </div>
+              <div class="facts__item">
+                <dt>Резюме на момент отклика</dt>
+                <dd>{% if application.resume_snapshot %}сохранено{% else %}—{% endif %}</dd>
+              </div>
+            </dl>
+
+            {% if application.match_summary %}
+              <div class="alert mt-16">
+                <strong>Оценка соответствия.</strong> {{ application.match_summary }}
+              </div>
+            {% endif %}
+
+            {% if application.cover_letter %}
+              <details class="mt-16">
+                <summary class="link-more">Сопроводительное письмо</summary>
+                <div class="prose mt-16">{{ application.cover_letter|markdown }}</div>
+              </details>
+            {% endif %}
+
+            <div class="answer__actions mt-16">
+              <a class="link-more" href="{{ url_for('profiles.detail', user_id=application.user_id) }}">Профиль кандидата</a>
+              {% if application.status == 'new' %}
+                <form class="inline-form" method="post" action="{{ url_for('jobs.application_status', application_id=application.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="status" value="viewed">
+                  <button class="link-button" type="submit">Отметить просмотренным</button>
+                </form>
+              {% endif %}
+              {% if application.status not in ('shortlisted', 'invited', 'rejected') %}
+                <form class="inline-form" method="post" action="{{ url_for('jobs.application_status', application_id=application.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="status" value="shortlisted">
+                  <button class="link-button" type="submit">В шорт-лист</button>
+                </form>
+              {% endif %}
+              {% if application.status != 'invited' %}
+                <form class="inline-form" method="post" action="{{ url_for('jobs.application_status', application_id=application.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="status" value="invited">
+                  <button class="link-button" type="submit">Пригласить</button>
+                </form>
+              {% endif %}
+              {% if application.status != 'rejected' %}
+                <form class="inline-form" method="post" action="{{ url_for('jobs.application_status', application_id=application.id) }}" data-confirm="Отправить кандидату отказ?">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="status" value="rejected">
+                  <button class="link-button link-button--danger" type="submit">Отказать</button>
+                </form>
+              {% endif %}
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">
+        <p class="empty__title">Откликов пока нет</p>
+        <p class="empty__text">Вакансия опубликована, но кандидаты ещё не откликнулись. Проверьте описание и требования — иногда помогает уточнить задачи и вилку дохода.</p>
+        <a class="btn btn--secondary mt-16" href="{{ url_for('jobs.edit', vacancy_id=vacancy.id) }}">Редактировать вакансию</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

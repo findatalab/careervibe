@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "partials/pagination.html" import pager with context %}
+{% from "partials/cards.html" import question_row with context %}
+
+{% block title %}Тема «{{ tag.name }}» — CareerVibe{% endblock %}
+{% block description %}Вопросы сообщества CareerVibe по теме {{ tag.name }}.{% endblock %}
+
+{% block content %}
+<div class="container">
+  <nav class="breadcrumbs" aria-label="Хлебные крошки">
+    <a href="{{ url_for('public.home') }}">Главная</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ url_for('community.index') }}">Сообщество</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ url_for('community.tags') }}">Темы</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">{{ tag.name }}</span>
+  </nav>
+
+  <div class="page-head">
+    <div class="page-head__row">
+      <div>
+        <h1>Вопросы по теме «{{ tag.name }}»</h1>
+        <p class="page-head__lead">Вопросы, размеченные этим тегом. Свежие сверху.</p>
+      </div>
+      <a class="btn btn--primary" href="{{ url_for('community.ask') }}">{{ icon('plus', 16) }} Задать вопрос</a>
+    </div>
+  </div>
+
+  <div class="py-24">
+    {% if questions %}
+      <div class="list">
+        {% for question in questions %}{{ question_row(question) }}{% endfor %}
+      </div>
+      {{ pager(pagination) }}
+    {% else %}
+      <div class="empty">
+        <p class="empty__title">В этой теме пока нет вопросов</p>
+        <p class="empty__text">Станьте первым: задайте вопрос и укажите тег «{{ tag.name }}».</p>
+        <a class="btn btn--primary mt-16" href="{{ url_for('community.ask') }}">Задать вопрос</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

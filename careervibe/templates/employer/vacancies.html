@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Вакансии компании — CareerVibe{% endblock %}
+
+{% block content %}
+<div class="container">
+  <nav class="breadcrumbs" aria-label="Хлебные крошки">
+    <a href="{{ url_for('employer.dashboard') }}">Кабинет</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Вакансии</span>
+  </nav>
+
+  <div class="page-head">
+    <div class="page-head__row">
+      <div>
+        <h1>Вакансии</h1>
+        <p class="page-head__lead">
+          Активных {{ active_count }} из {{ plan.vacancies }} по тарифу «{{ plan.name }}».
+          Черновики не видны соискателям.
+        </p>
+      </div>
+      <a class="btn btn--primary" href="{{ url_for('jobs.create') }}">{{ icon('plus', 16) }} Новая вакансия</a>
+    </div>
+  </div>
+
+  {% if vacancies %}
+    <div class="table-wrap py-24">
+      <table class="table">
+        <caption class="visually-hidden">Вакансии компании</caption>
+        <thead>
+          <tr>
+            <th scope="col">Вакансия</th>
+            <th scope="col">Статус</th>
+            <th scope="col">Отклики</th>
+            <th scope="col">Просмотры</th>
+            <th scope="col">Опубликована</th>
+            <th scope="col"><span class="visually-hidden">Действия</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for vacancy in vacancies %}
+            <tr>
+              <td>
+                <a href="{{ url_for('jobs.detail', vacancy_id=vacancy.id) }}">{{ vacancy.title }}</a>
+                <div class="list__meta">
+                  {{ EMPLOYMENT.get(vacancy.employment, vacancy.employment) }}
+                  · {{ WORK_MODES.get(vacancy.work_mode, vacancy.work_mode) }}
+                  {% if vacancy.city %} · {{ vacancy.city }}{% endif %}
+                  {% if vacancy.boosted_until %} · <span class="badge badge--info">Продвигается</span>{% endif %}
+                </div>
+              </td>
+              <td>
+                <span class="badge badge--{% if vacancy.status == 'published' %}success{% elif vacancy.status == 'draft' %}muted{% else %}warning{% endif %}">
+                  {{ VACANCY_STATUSES.get(vacancy.status, vacancy.status) }}
+                </span>
+              </td>
+              <td>
+                {% if vacancy.applications %}
+                  <a href="{{ url_for('jobs.vacancy_applications', vacancy_id=vacancy.id) }}">{{ vacancy.applications }} {{ vacancy.applications|plural('отклик', 'отклика', 'откликов') }}</a>
+                  {% if vacancy.new_applications %}<span class="badge badge--info">новые</span>{% endif %}
+                {% else %}
+                  <span class="muted">0</span>
+                {% endif %}
+              </td>
+              <td>{{ vacancy.views }}</td>
+              <td class="nowrap">{{ vacancy.published_at|date if vacancy.published_at else '—' }}</td>
+              <td>
+                <div class="table__actions">
+                  <a class="link-more" href="{{ url_for('jobs.edit', vacancy_id=vacancy.id) }}">Изменить</a>
+
+                  {% if vacancy.status == 'published' %}
+                    <form class="inline-form" method="post" action="{{ url_for('jobs.set_status', vacancy_id=vacancy.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="status" value="archived">
+                      <button class="link-button" type="submit">В архив</button>
+                    </form>
+                  {% elif vacancy.status == 'archived' %}
+                    <form class="inline-form" method="post" action="{{ url_for('jobs.set_status', vacancy_id=vacancy.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="status" value="published">
+                      <button class="link-button" type="submit">Вернуть в работу</button>
+                    </form>
+                  {% else %}
+                    <form class="inline-form" method="post" action="{{ url_for('jobs.set_status', vacancy_id=vacancy.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="status" value="published">
+                      <button class="link-button" type="submit">Опубликовать</button>
+                    </form>
+                  {% endif %}
+
+                  {% if not vacancy.boosted_until and plan.boosts %}
+                    <form class="inline-form" method="post" action="{{ url_for('employer.boost_vacancy', vacancy_id=vacancy.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="next" value="{{ request.path }}">
+                      <button class="link-button" type="submit">Продвинуть</button>
+                    </form>
+                  {% endif %}
+
+                  <form class="inline-form" method="post" action="{{ url_for('jobs.delete', vacancy_id=vacancy.id) }}" data-confirm="Удалить вакансию и все отклики по ней?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="link-button link-button--danger" type="submit">Удалить</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty py-24">
+      <p class="empty__title">Вакансий пока нет</p>
+      <p class="empty__text">Опишите задачи и требования — соискатели увидят вакансию сразу после публикации.</p>
+      <a class="btn btn--primary mt-16" href="{{ url_for('jobs.create') }}">Создать вакансию</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

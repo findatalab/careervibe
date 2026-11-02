@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Результат оценки — CareerVibe{% endblock %}
+
+{% block content %}
+{% set rubric_labels = {
+  'skills': 'Навыки',
+  'experience': 'Опыт',
+  'education': 'Образование',
+  'format': 'Формат работы',
+  'motivation': 'Мотивация'
+} %}
+<div class="container">
+  <nav class="breadcrumbs" aria-label="Хлебные крошки">
+    <a href="{{ url_for('assessment.index') }}">Оценка резюме</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Результат</span>
+  </nav>
+
+  <div class="page-head">
+    <h1>Результат оценки</h1>
+    <p class="page-head__lead">
+      {% if vacancy %}
+        Вакансия «{{ vacancy.title }}», {{ vacancy.company_name }}. Проверка от {{ result.created_at|date }}.
+      {% else %}
+        Проверка от {{ result.created_at|date }}.
+      {% endif %}
+    </p>
+  </div>
+
+  <div class="grid grid--sidebar py-24">
+    <div>
+      <section class="card">
+        <div class="row-between">
+          <div class="score">
+            <span class="score__value">{{ result.score }}</span>
+            <span class="score__caption">из 100</span>
+          </div>
+          <span class="badge badge--{% if result.score >= 75 %}success{% elif result.score >= 50 %}info{% elif result.score >= 25 %}warning{% else %}danger{% endif %}">
+            {{ result.verdict }}
+          </span>
+        </div>
+        <p class="card__text mt-16">{{ result.summary }}</p>
+
+        <div class="rubric mt-16">
+          {% for key, label in rubric_labels.items() %}
+            {% set value = rubric.get(key, 0) or 0 %}
+            {% set max_value = weights.get(key, 1) %}
+            <div class="rubric__row">
+              <div class="rubric__head">
+                <span>{{ label }}</span>
+                <span class="muted small">{{ value }} из {{ max_value }}</span>
+              </div>
+              <div class="meter__track">
+                <div class="meter__fill" data-width="{{ (value / max_value * 100)|round|int }}"></div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <div class="grid grid--2 mt-16">
+        <section class="card">
+          <h2 class="card__title">Что в порядке</h2>
+          {% if strengths %}
+            <ul class="sidebar__list">
+              {% for item in strengths %}<li>{{ item }}</li>{% endfor %}
+            </ul>
+          {% else %}
+            <p class="notice mb-0">Совпадений по критериям не нашлось — уточните навыки и опыт в резюме.</p>
+          {% endif %}
+        </section>
+
+        <section class="card">
+          <h2 class="card__title">Что стоит добавить</h2>
+          {% if gaps %}
+            <ul class="sidebar__list">
+              {% for item in gaps %}<li>{{ item }}</li>{% endfor %}
+            </ul>
+          {% else %}
+            <p class="notice mb-0">Существенных пробелов по требованиям не видно.</p>
+          {% endif %}
+        </section>
+      </div>
+
+      <p class="notice mt-16">
+        Оценка показывает, насколько резюме соответствует описанным требованиям. Решение о приглашении принимает работодатель.
+      </p>
+    </div>
+
+    <aside class="sidebar">
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Действия</h2>
+        <ul class="sidebar__list">
+          <li><a href="{{ url_for('assessment.index') }}">Проверить другую вакансию</a></li>
+          <li><a href="{{ url_for('profiles.resume') }}">Доработать резюме</a></li>
+          {% if vacancy %}
+            <li><a href="{{ url_for('jobs.detail', vacancy_id=vacancy.id) }}">Открыть вакансию</a></li>
+          {% endif %}
+        </ul>
+      </div>
+
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Как считается</h2>
+        <dl class="facts">
+          {% for key, label in rubric_labels.items() %}
+            <div class="facts__item">
+              <dt>{{ label }}</dt>
+              <dd>{{ weights.get(key, 0) }} баллов</dd>
+            </div>
+          {% endfor %}
+        </dl>
+        {% if result.provider == 'llm' %}
+          <p class="notice mt-16 mb-0">Ответ модели ограничен весами критериев.</p>
+        {% else %}
+          <p class="notice mt-16 mb-0">Оценка по правилам, без внешних сервисов.</p>
+        {% endif %}
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

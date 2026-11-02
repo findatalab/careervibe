@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}{{ code }} — CareerVibe{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="error-page">
+    <p class="error-page__code">{{ code }}</p>
+    <h1>{{ title }}</h1>
+    <p class="page-head__lead">{{ message }}</p>
+    <div class="btn-group mt-24">
+      <a class="btn btn--primary" href="{{ url_for('public.home') }}">На главную</a>
+      <a class="btn btn--secondary" href="{{ url_for('jobs.index') }}">Вакансии</a>
+    </div>
+    {% if request_id %}
+      <p class="notice mt-24">Если ошибка повторяется, напишите на {{ contact_email }} и укажите код запроса <code>{{ request_id }}</code>.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
