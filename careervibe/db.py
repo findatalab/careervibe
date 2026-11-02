@@ -1,6 +1,7 @@
 """Работа с SQLite: соединение на запрос, миграции, помощники запросов."""
 from __future__ import annotations
 
+import re
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
@@ -84,8 +85,20 @@ def init_db() -> None:
         conn.close()
 
 
+COLUMN_GUARD = re.compile(r"^--\s*if-column-missing:\s*(\w+)\.(\w+)\s*$", re.MULTILINE)
+
+
+def _column_exists(conn: sqlite3.Connection, table: str, column: str) -> bool:
+    return any(row[1] == column for row in conn.execute(f"PRAGMA table_info({table})"))
+
+
 def migrate() -> list[str]:
-    """Применяет SQL-файлы из migrations/ по одному разу."""
+    """Применяет SQL-файлы из migrations/ по одному разу.
+
+    Файл может начинаться строкой ``-- if-column-missing: таблица.колонка``:
+    тогда он пропускается, если колонка уже есть в схеме (нужно для баз,
+    созданных из schema.sql, где колонка объявлена сразу).
+    """
     conn = sqlite3.connect(current_app.config["DATABASE"])
     conn.execute(
         "CREATE TABLE IF NOT EXISTS schema_migrations ("
@@ -97,7 +110,17 @@ def migrate() -> list[str]:
         for path in sorted(MIGRATIONS_DIR.glob("*.sql")):
             if path.name in applied:
                 continue
-            conn.executescript(path.read_text(encoding="utf-8"))
+            text = path.read_text(encoding="utf-8")
+            guard = COLUMN_GUARD.search(text)
+            if guard and _column_exists(conn, guard.group(1), guard.group(2)):
+                conn.execute(
+                    "INSERT INTO schema_migrations (name, applied_at) VALUES (?, ?)",
+                    (path.name, utcnow()),
+                )
+                conn.commit()
+                executed.append(path.name)
+                continue
+            conn.executescript(text)
             conn.execute(
                 "INSERT INTO schema_migrations (name, applied_at) VALUES (?, ?)",
                 (path.name, utcnow()),

@@ -113,6 +113,22 @@
     {% endwith %}
   </div>
 
+  {% if current_user and not current_user.email_verified_at %}
+    <div class="container">
+      <div class="alert alert--warning mt-16">
+        {{ icon('mail', 18) }}
+        <div>
+          <strong>Почта не подтверждена.</strong>
+          Проверьте письмо или
+          <form class="inline-form" method="post" action="{{ url_for('auth.resend_verification') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="link-button" type="submit">отправьте ссылку ещё раз</button>
+          </form>.
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
   {% block content %}{% endblock %}
 </main>
 

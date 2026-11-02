@@ -22,11 +22,24 @@ CREATE TABLE IF NOT EXISTS users (
     website         TEXT NOT NULL DEFAULT '',
     avatar          TEXT NOT NULL DEFAULT '',
     is_active       INTEGER NOT NULL DEFAULT 1,
+    email_verified_at TEXT,
     boosted_until   TEXT,
     last_seen_at    TEXT,
     created_at      TEXT NOT NULL,
     updated_at      TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS email_tokens (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind        TEXT NOT NULL CHECK (kind IN ('verify', 'reset')),
+    token_hash  TEXT NOT NULL UNIQUE,
+    expires_at  TEXT NOT NULL,
+    used_at     TEXT,
+    created_at  TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_email_tokens_user ON email_tokens(user_id, kind);
 
 CREATE TABLE IF NOT EXISTS companies (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -72,6 +72,21 @@ class Config:
     #: свободный доступ к базе соискателей для всех работодателей (для тестов)
     OPEN_TALENT_DB = env_bool("OPEN_TALENT_DB", False)
 
+    # --- Почта ------------------------------------------------------------
+    #: console — письма печатаются в лог (разработка); smtp — реальная отправка;
+    #: memory — складывать в память (тесты); disabled — не отправлять.
+    MAIL_BACKEND = os.environ.get("MAIL_BACKEND", "console")
+    MAIL_HOST = os.environ.get("MAIL_HOST", "")
+    MAIL_PORT = env_int("MAIL_PORT", 587)
+    MAIL_USERNAME = os.environ.get("MAIL_USERNAME", "")
+    MAIL_PASSWORD = os.environ.get("MAIL_PASSWORD", "")
+    MAIL_USE_TLS = env_bool("MAIL_USE_TLS", True)
+    MAIL_USE_SSL = env_bool("MAIL_USE_SSL", False)
+    MAIL_TIMEOUT = env_int("MAIL_TIMEOUT", 15)
+    MAIL_FROM = os.environ.get("MAIL_FROM", "no-reply@careervibe.ru")
+    MAIL_FROM_NAME = os.environ.get("MAIL_FROM_NAME", "CareerVibe")
+    MAIL_REPLY_TO = os.environ.get("MAIL_REPLY_TO", CONTACT_EMAIL)
+
     # --- LLM-оценка -------------------------------------------------------
     #: heuristic — прозрачный расчёт по критериям (по умолчанию);
     #: openai — любой OpenAI-совместимый endpoint.
@@ -102,4 +117,6 @@ class TestConfig(Config):
     CSRF_ENABLED = False
     RATELIMIT_ENABLED = False
     PAYMENTS_MODE = "demo"
+    MAIL_BACKEND = "memory"
+    MAIL_FROM = "no-reply@test.local"
     WTF_CSRF_ENABLED = False

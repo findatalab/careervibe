@@ -107,6 +107,7 @@ def _user(email, nickname, first, last, role="student", **extra) -> int:
         "last_name": last,
         "created_at": utcnow(),
         "updated_at": utcnow(),
+        "email_verified_at": utcnow(),
         **extra,
     }
     return insert("users", values)
@@ -674,3 +675,29 @@ def seed() -> None:
 
     click.echo("Демо-данные: компании, 3 соискателя, 6 вакансий, 5 вопросов, отклик.")
     click.echo("Пароль демо-пользователей: DemoPass123")
+
+
+@app.cli.command("mail-test")
+@click.option("--to", "recipient", required=True, help="Куда отправить проверочное письмо")
+def mail_test(recipient: str) -> None:
+    """Отправляет проверочное письмо текущей конфигурацией почты."""
+    from careervibe.services import mailer
+
+    with app.app_context():
+        backend = app.config["MAIL_BACKEND"]
+        sent = mailer.send(
+            mailer.Mail(
+                to=recipient,
+                subject="Проверка почты CareerVibe",
+                text=(
+                    "Это проверочное письмо.\n\n"
+                    f"Отправитель: {app.config['MAIL_FROM']}\n"
+                    f"Способ отправки: {backend}\n\n"
+                    "Если письмо дошло, настройки верны."
+                ),
+            )
+        )
+    if sent:
+        click.echo(f"Письмо отправлено на {recipient} ({backend}).")
+    else:
+        raise click.ClickException(f"Письмо не отправлено через {backend}. Проверьте MAIL_* в окружении.")

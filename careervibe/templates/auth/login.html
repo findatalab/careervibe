@@ -23,6 +23,7 @@
         <div class="field">
           <label class="field__label" for="password">Пароль <span class="field__req">*</span></label>
           <input class="input" id="password" type="password" name="password" autocomplete="current-password" required>
+          <p class="field__hint"><a class="link-more" href="{{ url_for('auth.forgot_password') }}">Забыли пароль?</a></p>
         </div>
 
         <div class="form__actions">

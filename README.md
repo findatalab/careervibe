@@ -36,7 +36,11 @@ FLASK_APP=manage .venv/bin/flask seed        # демо-данные, тольк
 FLASK_APP=manage .venv/bin/flask run --debug
 ```
 
-Приложение: http://127.0.0.1:5000. Демо-аккаунты после `seed` — пароль `DemoPass123`:
+Приложение: http://127.0.0.1:5000. Письма по умолчанию печатаются в консоль
+(`MAIL_BACKEND=console`): ссылка подтверждения и ссылка восстановления пароля видны прямо в
+терминале. Подключение реального ящика — `docs/DEPLOY.md`, раздел 9.
+
+Демо-аккаунты после `seed` — пароль `DemoPass123`:
 `anna.k@student.example` (соискатель), `hr@severny-bank.ru` (работодатель),
 `career@fa.ru` (вуз). Администратор создаётся командой
 `FLASK_APP=manage .venv/bin/flask create-admin admin@example.com`.
