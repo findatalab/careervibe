@@ -1,7 +1,7 @@
 """Публичные страницы, вход и регистрация."""
 from __future__ import annotations
 
-from conftest import PASSWORD, login, make_company, make_user, make_vacancy
+from conftest import login, make_company, make_user, make_vacancy
 
 
 def test_public_pages_ok(client):

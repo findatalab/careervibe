@@ -36,7 +36,7 @@ def test_employer_can_create_and_publish_vacancy(app, client):
     page = client.get(response.headers["Location"])
     assert page.status_code == 200
     assert "Стажёр-разработчик".encode() in page.data
-    assert "7".encode() in page.data or "70".encode() in page.data
+    assert b"7" in page.data or b"70" in page.data
 
 
 def test_student_cannot_open_vacancy_form(app, client):

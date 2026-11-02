@@ -102,14 +102,14 @@
 
       <div class="sidebar__block">
         <h2 class="sidebar__title">Как считается</h2>
-        <dl class="facts">
+        <ul class="sidebar__list">
           {% for key, label in rubric_labels.items() %}
-            <div class="facts__item">
-              <dt>{{ label }}</dt>
-              <dd>{{ weights.get(key, 0) }} баллов</dd>
-            </div>
+            <li class="row-between">
+              <span>{{ label }}</span>
+              <span class="muted nowrap">{{ weights.get(key, 0) }} из 100</span>
+            </li>
           {% endfor %}
-        </dl>
+        </ul>
         {% if result.provider == 'llm' %}
           <p class="notice mt-16 mb-0">Ответ модели ограничен весами критериев.</p>
         {% else %}

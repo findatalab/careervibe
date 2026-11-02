@@ -4,12 +4,12 @@ from __future__ import annotations
 import io
 
 import pytest
+from conftest import make_user
 
 from careervibe import create_app
 from careervibe.config import TestConfig
 from careervibe.db import init_db
 from careervibe.security import safe_next, validate_upload
-from conftest import login, make_user
 
 
 @pytest.fixture()
