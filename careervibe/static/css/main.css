@@ -631,6 +631,10 @@ hr {
   flex-wrap: wrap;
 }
 
+.field--narrow {
+  max-width: 220px;
+}
+
 .form__section {
   border-top: 1px solid var(--c-line-soft);
   padding-top: 24px;
@@ -2132,6 +2136,10 @@ fieldset {
   color: var(--c-ink);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.field--narrow {
+  max-width: 220px;
 }
 
 .form__section {
