@@ -29,7 +29,7 @@ die() { printf '\033[1;31mОШИБКА:\033[0m %s\n' "$*" >&2; exit 1; }
 log "Ставим системные пакеты"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq python3 python3-venv python3-pip nginx rsync curl ca-certificates \
+apt-get install -y -qq python3 python3-venv python3-pip nginx rsync curl ca-certificates sudo \
     >/dev/null
 
 # --- 2. Пользователь и каталоги ---------------------------------------------
@@ -94,8 +94,8 @@ chown -R "$APP_USER:$APP_USER" "$APP_DIR/.venv"
 cd "$APP_DIR"
 run_app() { sudo -u "$APP_USER" env FLASK_APP=manage "$APP_DIR/.venv/bin/flask" "$@"; }
 
-if [[ -f "$DB_PATH" ]]; then
-    legacy=$(sudo -u "$APP_USER" "$APP_DIR/.venv/bin/python" - "$DB_PATH" <<'PY'
+detect_version() {
+    "$APP_DIR/.venv/bin/python" - "$1" <<'PYV1'
 import sqlite3, sys
 try:
     connection = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
@@ -110,18 +110,37 @@ else:
         print("v2")
     else:
         print("v1")
-PY
-)
-    case "$legacy" in
+PYV1
+}
+
+LEGACY_DB="$DATA_DIR/legacy-v1.db"
+LEGACY_UPLOADS=""
+for candidate in "$DB_PATH" "$APP_DIR/instance/careervibe.db"; do
+    [[ -f "$candidate" ]] || continue
+    version=$(detect_version "$candidate")
+    case "$version" in
         v1)
-            warn "Найдена база первой версии — откладываем её и создаём новую схему"
-            mv "$DB_PATH" "$DATA_DIR/legacy-v1.db"
-            warn "После установки выполните: run_app import-v1 --from $DATA_DIR/legacy-v1.db --uploads /opt/careervibe/instance/uploads"
+            warn "Найдена база первой версии: $candidate"
+            if [[ -f "$LEGACY_DB" ]]; then
+                warn "Копия уже сохранена в $LEGACY_DB — файл не перезаписываем"
+            else
+                mv "$candidate" "$LEGACY_DB"
+                chown "$APP_USER:$APP_USER" "$LEGACY_DB"
+            fi
+            for uploads_guess in "$APP_DIR/instance/uploads" "$APP_DIR/static/uploads"; do
+                if [[ -z "$LEGACY_UPLOADS" && -d "$uploads_guess" ]]; then
+                    LEGACY_UPLOADS="$uploads_guess"
+                fi
+            done
             ;;
         empty)
-            rm -f "$DB_PATH"
+            rm -f "$candidate"
             ;;
     esac
+done
+
+if [[ -f "$LEGACY_DB" ]]; then
+    warn "Импорт данных: run_app import-v1 --from $LEGACY_DB --uploads ${LEGACY_UPLOADS:-<каталог старых файлов>}"
 fi
 
 log "Создаём схему и применяем миграции"
