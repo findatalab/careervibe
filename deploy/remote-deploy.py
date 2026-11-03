@@ -25,19 +25,38 @@ from pathlib import Path
 import paramiko
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-EXCLUDE = {".git", ".venv", ".venv-ops", "instance", "screenshots", "__pycache__", ".pytest_cache", ".ruff_cache"}
+EXCLUDE = {
+    ".git", ".venv", ".venv-ops", "instance", "screenshots",
+    "__pycache__", ".pytest_cache", ".ruff_cache", ".dsh", ".dsh-pyenv",
+}
 EXCLUDE_FILES = {".env"}
+
+
+def project_files() -> list[Path]:
+    """Файлы проекта: список из git, а если репозитория нет — обход дерева."""
+    try:
+        import subprocess
+
+        result = subprocess.run(
+            ["git", "-C", str(PROJECT_ROOT), "ls-files", "-z"],
+            capture_output=True,
+            check=True,
+            timeout=30,
+        )
+        names = [name for name in result.stdout.decode().split("\0") if name]
+        files = [PROJECT_ROOT / name for name in names]
+        return [path for path in files if path.is_file()]
+    except (OSError, subprocess.SubprocessError):
+        return [path for path in PROJECT_ROOT.rglob("*") if path.is_file()]
 
 
 def build_archive(destination: Path) -> Path:
     with tarfile.open(destination, "w:gz") as archive:
-        for path in sorted(PROJECT_ROOT.rglob("*")):
+        for path in sorted(project_files()):
             relative = path.relative_to(PROJECT_ROOT)
             if any(part in EXCLUDE for part in relative.parts):
                 continue
             if path.name in EXCLUDE_FILES:
-                continue
-            if path.is_dir():
                 continue
             archive.add(path, arcname=str(relative))
     return destination
