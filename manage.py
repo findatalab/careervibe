@@ -701,3 +701,22 @@ def mail_test(recipient: str) -> None:
         click.echo(f"Письмо отправлено на {recipient} ({backend}).")
     else:
         raise click.ClickException(f"Письмо не отправлено через {backend}. Проверьте MAIL_* в окружении.")
+
+
+@app.cli.command("import-v1")
+@click.option("--from", "source", required=True, help="Путь к базе первой версии (careervibe.db)")
+@click.option("--uploads", default="", help="Каталог с файлами вложений первой версии")
+def import_v1_command(source: str, uploads: str) -> None:
+    """Переносит сообщество из базы первой версии в схему 2.0."""
+    from careervibe.services.legacy import import_v1
+
+    with app.app_context():
+        try:
+            report = import_v1(source, uploads)
+        except (FileNotFoundError, ValueError) as error:
+            raise click.ClickException(str(error)) from error
+    for line in report.lines():
+        click.echo(line)
+    for warning in report.warnings:
+        click.echo(f"Внимание: {warning}")
+    click.echo("Исходная база не изменялась.")

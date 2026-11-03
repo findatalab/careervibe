@@ -9,6 +9,25 @@
 
 ## 2. Первичная установка
 
+### Быстрый путь: один скрипт
+
+Если GitHub недоступен для записи (токен только на чтение), релиз доставляется архивом:
+
+```bash
+# локально, из корня проекта: сборка архива, загрузка по SSH, установка
+.venv-ops/bin/python deploy/remote-deploy.py --host 45.12.236.89 --password '<пароль root>'
+```
+
+Скрипт сам определяет, первый это запуск или обновление: в первом случае вызывает
+`deploy/bootstrap.sh` (пакеты, пользователь, каталоги, `.env`, venv, схема, systemd, nginx),
+во втором — `deploy/release.sh` (резервная копия базы, rsync кода, зависимости, миграции,
+перезапуск, проверка `/healthz`). Флаг `--seed` дополнительно заливает демо-данные.
+
+После установки без сертификата включается HTTP-конфиг `deploy/nginx-http.conf`; после
+`certbot --nginx` его нужно заменить на `deploy/nginx.conf` (скрипт печатает напоминание).
+
+### Ручной путь
+
 ```bash
 # пакеты
 apt-get update && apt-get install -y python3 python3-venv nginx sqlite3 curl
@@ -126,33 +145,39 @@ sudo -u careervibe env FLASK_APP=manage /opt/careervibe/.venv/bin/flask stats
 выделенного IP с обратной зоной, SPF, DKIM и репутации письма уходят в спам, а обслуживание
 MTA и защита от релея — отдельная работа. Рабочая схема: **ящики у провайдера + SMTP-релей**.
 
-### Что сделать у провайдера
+Домен уже обслуживается почтой Beget: в DNS стоят `MX 10 mx1.beget.com`, `MX 20 mx2.beget.com`
+и `TXT "v=spf1 redirect=beget.com"`. Значит, отдельный почтовый провайдер не обязателен.
 
-1. Завести домен `careervibe.ru` в Яндекс 360, VK WorkMail или Mail.ru для бизнеса, создать
-   ящики `hello@` (поддержка, она же в `CONTACT_EMAIL`) и `no-reply@` (транзакционные письма).
-2. Прописать в DNS Beget записи, которые выдаст провайдер:
-   - `MX` на его серверы;
-   - `TXT @ "v=spf1 include:... ~all"`;
-   - `DKIM` (селектор вида `mail._domainkey`);
-   - `TXT _dmarc "v=DMARC1; p=none; rua=mailto:dmarc@careervibe.ru"` — сначала `p=none`,
-     через две недели отчётов переключать на `quarantine`.
-3. Включить у провайдера SMTP-доступ для `no-reply@` и получить пароль приложения.
+### Вариант A — почта Beget (минимум действий)
 
-### Что прописать на сервере
-
-В `/opt/careervibe/.env` (см. `deploy/env.example`):
+1. В панели Beget → «Почта» → добавить домен `careervibe.ru` и создать ящики `hello@`
+   (поддержка, она же в `CONTACT_EMAIL`) и `no-reply@` (письма сайта).
+2. Там же включить доступ по SMTP и запомнить пароль ящика `no-reply@`.
+3. Прописать в `.env`:
 
 ```ini
 MAIL_BACKEND=smtp
-MAIL_HOST=smtp.yandex.ru
-MAIL_PORT=587
-MAIL_USE_TLS=1
+MAIL_HOST=smtp.beget.com
+MAIL_PORT=465
+MAIL_USE_SSL=1
+MAIL_USE_TLS=0
 MAIL_USERNAME=no-reply@careervibe.ru
-MAIL_PASSWORD=<пароль приложения>
-MAIL_FROM=no-reply@careervibe.ru
-MAIL_FROM_NAME=CareerVibe
-MAIL_REPLY_TO=hello@careervibe.ru
+MAIL_PASSWORD=<пароль ящика>
 ```
+
+### Вариант B — внешний провайдер (Яндекс 360, VK WorkMail, Mail.ru)
+
+1. Завести домен в сервисе, создать те же два ящика.
+2. Заменить в DNS Beget `MX` на серверы провайдера и его `SPF`, добавить `DKIM`-селектор.
+3. Добавить `TXT _dmarc "v=DMARC1; p=none; rua=mailto:dmarc@careervibe.ru"` — сначала
+   `p=none`, через две недели отчётов переключать на `quarantine`.
+4. Взять SMTP-доступ ящика `no-reply@` и подставить в `.env`.
+
+### Общие переменные
+
+Кроме `MAIL_HOST`/`MAIL_PORT`/`MAIL_USE_SSL`/`MAIL_USE_TLS`/`MAIL_USERNAME`/`MAIL_PASSWORD`
+в `.env` задаются `MAIL_FROM=no-reply@careervibe.ru`, `MAIL_FROM_NAME=CareerVibe` и
+`MAIL_REPLY_TO=hello@careervibe.ru` — на этот адрес уходят ответы пользователей.
 
 Проверка после правки окружения и `sudo systemctl restart careervibe`:
 
@@ -195,3 +220,31 @@ journalctl -u careervibe -n 30 --no-pager | grep -i mail
 3. Перенести существующую базу из каталога приложения в `/var/lib/careervibe/` и сверить схему
    (`flask init-db` создаёт схему версии 2.0; старые таблицы не совместимы — нужен экспорт).
 4. Запустить `deploy.sh` и убедиться, что `/healthz` отвечает.
+
+## 11. Перенос данных из первой версии
+
+В первой версии сообщество хранилось в `instance/careervibe.db` (таблицы `users`,
+`questions`, `answers`, `tags`, `attachments`), а файлы лежали в `static/uploads`.
+Схема 2.0 другая, поэтому база не открывается новым кодом напрямую — данные переносятся
+командой:
+
+```bash
+# 1. Сохраните старую базу и файлы (скрипт установки уже отложил базу в /var/lib/careervibe/legacy-v1.db)
+sudo cp /var/lib/careervibe/legacy-v1.db /var/backups/careervibe/legacy-v1-$(date +%F).db
+
+# 2. Перенесите сообщество
+cd /opt/careervibe
+sudo -u careervibe env FLASK_APP=manage .venv/bin/flask import-v1 \
+    --from /var/lib/careervibe/legacy-v1.db \
+    --uploads /opt/careervibe/instance/uploads
+```
+
+Что переносится: пользователи (почта, ник, хеш пароля, био, аватар), вопросы, ответы вместе
+с вложенностью и отметкой «лучший», теги, голоса, вложения (файлы копируются под новыми
+именами, потому что `/uploads/<имя>` принимает только случайные имена из 32 hex-символов).
+
+Что не переносится: счётчики `votes`/`views` из старых таблиц пересчитываются из голосов,
+анонимные просмотры обнуляются. Пароли остаются прежними — пользователи входят как раньше.
+
+Команда только читает исходную базу (`mode=ro`) и безопасна для повторного запуска:
+пользователи с занятой почтой пропускаются, дубли не создаются.
