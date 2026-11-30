@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "partials/pagination.html" import pager with context %}
+
+{% block title %}Компании и вузы на платформе — CareerVibe{% endblock %}
+{% block description %}Проверенные компании и университеты, которые публикуют стажировки и вакансии для студентов.{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <h1>Компании и вузы</h1>
+    <p class="page-head__lead">Проверенные работодатели и карьерные центры: вакансии, стажировки и работа со студентами.</p>
+  </div>
+
+  <form class="search-form" method="get" action="{{ url_for('public.companies') }}">
+    <div class="search-form__row">
+      <input class="input" type="search" name="q" value="{{ q }}" maxlength="120"
+             placeholder="Название или отрасль" aria-label="Поиск компаний">
+      <button class="btn btn--primary" type="submit">{{ icon('search', 16) }} Найти</button>
+      {% if q %}<a class="btn btn--ghost" href="{{ url_for('public.companies') }}">Сбросить</a>{% endif %}
+    </div>
+  </form>
+
+  {% if companies %}
+    <div class="grid grid--3 py-24">
+      {% for company in companies %}
+        <a class="card card--link" href="{{ url_for('public.company', company_id=company.id) }}">
+          <div class="card__head">
+            <h2 class="card__title mb-0">{{ company.name }}</h2>
+            <span class="badge badge--success">Проверена</span>
+          </div>
+          <p class="list__meta mt-16">
+            {{ COMPANY_KINDS.get(company.kind, company.kind) }}
+            {% if company.industry %} · {{ company.industry }}{% endif %}
+            {% if company.city %} · {{ company.city }}{% endif %}
+          </p>
+          <p class="card__text">{{ company.description|truncate(140) if company.description else 'Описание пока не заполнено.' }}</p>
+          <div class="card__footer">
+            <span class="small muted">{{ company.vacancy_count }} {{ company.vacancy_count|plural('вакансия','вакансии','вакансий') }}</span>
+            <span class="link-more">Открыть</span>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+    {{ pager(pagination) }}
+  {% else %}
+    <div class="empty py-24">
+      <p class="empty__title">Ничего не найдено</p>
+      <p class="empty__text">Попробуйте другой запрос или посмотрите все компании.</p>
+      <a class="btn btn--secondary mt-16" href="{{ url_for('public.companies') }}">Все компании</a>
+    </div>
+  {% endif %}
+
+  <section class="section section--alt">
+    <div class="grid grid--2">
+      <div>
+        <h2 class="section__title">Вашей компании здесь нет</h2>
+        <p class="page-head__lead">Зарегистрируйте аккаунт работодателя, заполните профиль и опубликуйте первую вакансию. Модератор подтвердит компанию.</p>
+        <a class="btn btn--primary" href="{{ url_for('auth.register', account='employer') }}">Создать аккаунт компании</a>
+      </div>
+      <div>
+        <h2 class="section__title">Вуз или карьерный центр</h2>
+        <p class="page-head__lead">Аккаунт вуза даёт доступ к базе студентов и позволяет публиковать стажировки партнёров.</p>
+        <a class="btn btn--secondary" href="{{ url_for('public.contacts') }}">Обсудить подключение</a>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

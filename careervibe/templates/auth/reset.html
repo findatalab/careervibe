@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Новый пароль — CareerVibe{% endblock %}
+{% block description %}Установка нового пароля CareerVibe.{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="auth">
+    <div class="auth__form">
+      <div class="page-head">
+        <h1>Новый пароль</h1>
+        <p class="page-head__lead">Для аккаунта {{ email }}. После сохранения войдите с новым паролем.</p>
+      </div>
+
+      {% if error %}
+        <div class="alert alert--danger">
+          {{ icon('alert', 18) }}
+          <div>{{ error }}</div>
+        </div>
+      {% endif %}
+
+      <form class="form" method="post" action="{{ url_for('auth.reset_password', token=token) }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="field">
+          <label class="field__label" for="password">Новый пароль <span class="field__req">*</span></label>
+          <input class="input" id="password" type="password" name="password" autocomplete="new-password" required minlength="8">
+          <p class="field__hint">Не меньше 8 символов, буквы и цифры.</p>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="password_confirm">Повторите пароль <span class="field__req">*</span></label>
+          <input class="input" id="password_confirm" type="password" name="password_confirm" autocomplete="new-password" required minlength="8">
+        </div>
+
+        <div class="form__actions">
+          <button class="btn btn--primary" type="submit">Сохранить пароль</button>
+          <a class="btn btn--ghost" href="{{ url_for('auth.login') }}">Отмена</a>
+        </div>
+      </form>
+    </div>
+
+    <aside class="auth__aside">
+      <h2>Безопасность</h2>
+      <ul>
+        <li>Ссылка одноразовая и действует два часа.</li>
+        <li>Пароль хранится только в виде хеша.</li>
+        <li>Если письмо пришло не вам, не переходите по ссылке.</li>
+      </ul>
+    </aside>
+  </div>
+</div>
+{% endblock %}

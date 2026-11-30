@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% from "partials/cards.html" import vacancy_card, question_row with context %}
+
+{% block title %}CareerVibe — стажировки и первые рабочие места для студентов{% endblock %}
+{% block description %}Подборка стажировок и вакансий для студентов и выпускников, проверка резюме на соответствие требованиям и сообщество, где разбирают карьерные вопросы.{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container hero__inner">
+    <div>
+      <h1>Карьера начинается со стажировки</h1>
+      <p class="hero__lead">
+        Вакансии для студентов и выпускников без опыта, оценка резюме по требованиям работодателя
+        и сообщество, где отвечают на карьерные вопросы.
+      </p>
+      <form class="hero__search" method="get" action="{{ url_for('jobs.index') }}" role="search">
+        <label class="visually-hidden" for="hero-q">Профессия, навык или компания</label>
+        <input class="input" id="hero-q" type="search" name="q" placeholder="Профессия, навык или компания" maxlength="120">
+        <button class="btn btn--primary" type="submit">{{ icon('search', 18) }} Найти</button>
+      </form>
+      <p class="hero__hint">
+        Например: <a href="{{ url_for('jobs.index', q='аналитик') }}">аналитик</a>,
+        <a href="{{ url_for('jobs.index', q='финансы') }}">финансы</a>,
+        <a href="{{ url_for('jobs.index', employment='internship') }}">стажировки</a>,
+        <a href="{{ url_for('jobs.index', work_mode='remote') }}">удалённо</a>
+      </p>
+    </div>
+
+    <aside class="hero__aside">
+      <div class="hero-card">
+        <div class="hero-card__label">Платформа в цифрах</div>
+        <div class="hero-card__row"><span>Вакансии и стажировки</span><strong>{{ stats.vacancies }}</strong></div>
+        <div class="hero-card__row"><span>Проверенные компании</span><strong>{{ stats.companies }}</strong></div>
+        <div class="hero-card__row"><span>Студенты и выпускники</span><strong>{{ stats.students }}</strong></div>
+        <div class="hero-card__row"><span>Вопросы в сообществе</span><strong>{{ stats.questions }}</strong></div>
+      </div>
+      <div class="hero-card">
+        <div class="hero-card__label">Если вы работодатель</div>
+        <p class="card__text mb-12">Публикуйте стажировки, получайте отклики с оценкой соответствия и находите кандидатов в базе соискателей.</p>
+        <a class="btn btn--secondary btn--sm btn--block" href="{{ url_for('public.about') }}#employers">Возможности для компаний</a>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section__head">
+      <div>
+        <h2 class="section__title">Вакансии для старта</h2>
+        <p class="section__desc">Позиции, на которые берут без опыта работы или с минимальным опытом.</p>
+      </div>
+      <a class="section__link" href="{{ url_for('jobs.index') }}">Все вакансии {{ icon('arrow-right', 16) }}</a>
+    </div>
+    {% if vacancies %}
+      <div class="grid grid--2">
+        {% for vacancy in vacancies %}{{ vacancy_card(vacancy) }}{% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">
+        <div class="empty__title">Вакансий пока нет</div>
+        <p class="empty__text">Как только работодатели опубликуют первые позиции, они появятся здесь.</p>
+        <a class="btn btn--primary" href="{{ url_for('auth.register') }}">Создать аккаунт работодателя</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section section--alt">
+  <div class="container">
+    <div class="section__head">
+      <div>
+        <h2 class="section__title">Как проходит отбор</h2>
+        <p class="section__desc">Прозрачные шаги вместо переписки вслепую.</p>
+      </div>
+    </div>
+    <div class="grid grid--3">
+      <div class="card">
+        <div class="card__head"><span class="badge badge--info">Шаг 1</span></div>
+        <h3 class="card__title">Резюме и навыки</h3>
+        <p class="card__text mb-0">Заполняете резюме: образование, навыки, проекты и опыт. Без этого работодатель не увидит ваш профиль.</p>
+      </div>
+      <div class="card">
+        <div class="card__head"><span class="badge badge--info">Шаг 2</span></div>
+        <h3 class="card__title">Оценка соответствия</h3>
+        <p class="card__text mb-0">Платформа сравнивает резюме с требованиями вакансии и показывает, что совпало, а что стоит доработать.</p>
+      </div>
+      <div class="card">
+        <div class="card__head"><span class="badge badge--info">Шаг 3</span></div>
+        <h3 class="card__title">Отклик и статус</h3>
+        <p class="card__text mb-0">Откликаетесь, отвечаете на вопросы работодателя и видите, как меняется статус заявки.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container grid grid--sidebar">
+    <div>
+      <div class="section__head">
+        <div>
+          <h2 class="section__title">Сообщество</h2>
+          <p class="section__desc">Вопросы о стажировках, резюме и выборе направления.</p>
+        </div>
+        <a class="section__link" href="{{ url_for('community.index') }}">Все вопросы {{ icon('arrow-right', 16) }}</a>
+      </div>
+      {% if questions %}
+        <div class="list">
+          {% for question in questions %}{{ question_row(question) }}{% endfor %}
+        </div>
+      {% else %}
+        <div class="empty">
+          <div class="empty__title">Здесь пока тихо</div>
+          <p class="empty__text">Задайте первый вопрос — участники и работодатели отвечают в течение дня.</p>
+          <a class="btn btn--primary" href="{{ url_for('community.ask') }}">Задать вопрос</a>
+        </div>
+      {% endif %}
+    </div>
+
+    <aside class="sidebar">
+      <div class="sidebar__block">
+        <h3 class="sidebar__title">Популярные темы</h3>
+        {% if tags %}
+          <div class="chips">
+            {% for tag in tags %}
+              <a class="chip" href="{{ url_for('community.tag', name=tag.name) }}">{{ tag.name }} <span class="notice">{{ tag.total }}</span></a>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="notice">Теги появятся с первыми вопросами.</p>
+        {% endif %}
+      </div>
+      <div class="sidebar__block">
+        <h3 class="sidebar__title">Нужен разбор резюме?</h3>
+        <p class="notice mb-12">Загрузите резюме и сравните его с требованиями конкретной вакансии.</p>
+        <a class="btn btn--secondary btn--sm btn--block" href="{{ url_for('assessment.index') }}">Проверить резюме</a>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section class="section section--alt" id="employers">
+  <div class="container">
+    <div class="section__head">
+      <div>
+        <h2 class="section__title">Работодателям и карьерным центрам</h2>
+        <p class="section__desc">Инструменты для подбора начинающих специалистов внутри вуза или компании.</p>
+      </div>
+    </div>
+    <div class="grid grid--3">
+      <div class="card">
+        <h3 class="card__title">Публикация вакансий</h3>
+        <p class="card__text mb-0">Стажировки и начальные позиции с фильтрами по формату работы, городу и доходу.</p>
+      </div>
+      <div class="card">
+        <h3 class="card__title">Отклики с оценкой</h3>
+        <p class="card__text mb-0">К каждому отклику — оценка соответствия резюме требованиям и ответы на отборочные вопросы.</p>
+      </div>
+      <div class="card">
+        <h3 class="card__title">База соискателей</h3>
+        <p class="card__text mb-0">Поиск студентов по навыкам, вузу, городу и году выпуска. Доступен на тарифах с базой.</p>
+      </div>
+    </div>
+    <div class="btn-group mt-24">
+      <a class="btn btn--primary" href="{{ url_for('auth.register') }}">Создать аккаунт компании</a>
+      <a class="btn btn--secondary" href="{{ url_for('employer.billing') }}">Посмотреть тарифы</a>
+    </div>
+  </div>
+</section>
+
+{% if companies %}
+<section class="section">
+  <div class="container">
+    <div class="section__head">
+      <div>
+        <h2 class="section__title">Компании на платформе</h2>
+        <p class="section__desc">Профили проверенных работодателей и вузов.</p>
+      </div>
+      <a class="section__link" href="{{ url_for('public.companies') }}">Все компании {{ icon('arrow-right', 16) }}</a>
+    </div>
+    <div class="grid grid--3">
+      {% for company in companies %}
+        <a class="card card--link" href="{{ url_for('public.company', company_id=company.id) }}">
+          <div class="card__head">
+            <div>
+              <h3 class="card__title">{{ company.name }}</h3>
+              <div class="card__meta">
+                <span>{{ COMPANY_KINDS.get(company.kind, company.kind) }}</span>
+                {% if company.city %}<span>{{ company.city }}</span>{% endif %}
+              </div>
+            </div>
+            {% if company.is_verified %}<span class="badge badge--success">Проверена</span>{% endif %}
+          </div>
+          <p class="card__text">{{ company.vacancy_count }} {{ company.vacancy_count|plural('вакансия', 'вакансии', 'вакансий') }}</p>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}Профиль компании — CareerVibe{% endblock %}
+
+{% block content %}
+<div class="container">
+  <nav class="breadcrumbs" aria-label="Хлебные крошки">
+    <a href="{{ url_for('employer.dashboard') }}">Кабинет</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Профиль компании</span>
+  </nav>
+
+  <div class="page-head">
+    <h1>{% if company %}Профиль компании{% else %}Создание профиля компании{% endif %}</h1>
+    <p class="page-head__lead">Название, город и описание видны соискателям на странице компании и в вакансиях.</p>
+  </div>
+
+  <div class="grid grid--sidebar py-24">
+    <div>
+      <form class="card form" method="post" enctype="multipart/form-data" action="{{ url_for('employer.company_edit') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form__section">
+          <h2 class="form__section-title">Основное</h2>
+
+          <div class="field-row">
+            <div class="field">
+              <label class="field__label" for="name">Название</label>
+              <input class="input" id="name" type="text" name="name" value="{{ data.name }}" maxlength="120" required>
+              {% if errors.name %}<p class="field__error">{{ errors.name }}</p>{% endif %}
+            </div>
+            <div class="field">
+              <label class="field__label" for="kind">Тип</label>
+              <select class="select" id="kind" name="kind">
+                {% for key, label in COMPANY_KINDS.items() %}
+                  <option value="{{ key }}" {% if data.kind == key %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label class="field__label" for="legal_name">Юридическое название</label>
+              <input class="input" id="legal_name" type="text" name="legal_name" value="{{ data.legal_name }}" maxlength="200">
+              <p class="field__hint">Для проверки компании: полное наименование из ЕГРЮЛ.</p>
+            </div>
+            <div class="field">
+              <label class="field__label" for="inn">ИНН</label>
+              <input class="input" id="inn" type="text" name="inn" value="{{ data.inn }}" maxlength="12" inputmode="numeric">
+              {% if errors.inn %}<p class="field__error">{{ errors.inn }}</p>{% endif %}
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label class="field__label" for="industry">Отрасль</label>
+              <input class="input" id="industry" type="text" name="industry" value="{{ data.industry }}" maxlength="80" placeholder="Финансы, IT, логистика">
+            </div>
+            <div class="field">
+              <label class="field__label" for="size">Размер команды</label>
+              <input class="input" id="size" type="text" name="size" value="{{ data.size }}" maxlength="40" placeholder="до 50 человек">
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label class="field__label" for="city">Город</label>
+              <input class="input" id="city" type="text" name="city" value="{{ data.city }}" maxlength="80">
+            </div>
+            <div class="field">
+              <label class="field__label" for="website">Сайт</label>
+              <input class="input" id="website" type="url" name="website" value="{{ data.website }}" maxlength="200" placeholder="https://">
+              {% if errors.website %}<p class="field__error">{{ errors.website }}</p>{% endif %}
+            </div>
+          </div>
+        </div>
+
+        <div class="form__section">
+          <h2 class="form__section-title">Описание</h2>
+          <div class="field">
+            <label class="field__label" for="description">Чем занимается компания и кого ищет</label>
+            <textarea class="textarea" id="description" name="description" rows="7" maxlength="4000">{{ data.description }}</textarea>
+            <p class="field__hint">До 4000 символов. Без рекламных обещаний и превосходных степеней.</p>
+          </div>
+        </div>
+
+        <div class="form__section">
+          <h2 class="form__section-title">Логотип</h2>
+          {% if company and company.logo %}
+            <div class="row-between mb-16">
+              <img class="company-logo" src="{{ url_for('public.uploaded_file', name=company.logo) }}" alt="Логотип {{ company.name }}">
+              <span class="muted small">Текущий логотип</span>
+            </div>
+          {% endif %}
+          <div class="field">
+            <label class="field__label" for="logo">Файл</label>
+            <input class="input" id="logo" type="file" name="logo" accept="image/png,image/jpeg,image/gif,image/webp">
+            <p class="field__hint">PNG, JPEG, GIF или WebP до 8 МБ.</p>
+            {% if errors.logo %}<p class="field__error">{{ errors.logo }}</p>{% endif %}
+          </div>
+        </div>
+
+        <div class="btn-group">
+          <button class="btn btn--primary" type="submit">Сохранить</button>
+          <a class="btn btn--ghost" href="{{ url_for('employer.dashboard') }}">Отмена</a>
+        </div>
+      </form>
+    </div>
+
+    <aside class="sidebar">
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Проверка компании</h2>
+        <p class="notice mb-0">
+          {% if company and company.is_verified %}
+            Компания проверена: название и домен совпадают с данными работодателя.
+          {% else %}
+            После заполнения ИНН и сайта мы проверяем компанию вручную. Проверенные компании получают отметку в выдаче.
+          {% endif %}
+        </p>
+      </div>
+
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Зачем заполнять</h2>
+        <ul class="sidebar__list">
+          <li>Вакансии с описанием компании получают больше откликов.</li>
+          <li>Соискатели видят, что компания реальная.</li>
+          <li>Профиль нужен для публикации вакансий и тарифов.</li>
+        </ul>
+      </div>
+
+      {% if company %}
+        <div class="sidebar__block">
+          <h2 class="sidebar__title">Публичная страница</h2>
+          <a class="btn btn--secondary btn--block" href="{{ url_for('public.company', company_id=company.id) }}">Открыть страницу</a>
+        </div>
+      {% endif %}
+    </aside>
+  </div>
+</div>
+{% endblock %}

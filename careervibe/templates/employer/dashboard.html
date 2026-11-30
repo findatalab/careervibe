@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Кабинет работодателя — CareerVibe{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <div class="page-head__row">
+      <div>
+        <h1>{{ company.name }}</h1>
+        <p class="page-head__lead">
+          Тариф «{{ plan.name }}». Отклики и статусы кандидатов обновляются в реальном времени.
+        </p>
+      </div>
+      <div class="profile-head__actions">
+        <a class="btn btn--primary" href="{{ url_for('jobs.create') }}">{{ icon('plus', 16) }} Новая вакансия</a>
+        <a class="btn btn--secondary" href="{{ url_for('employer.analytics') }}">Аналитика</a>
+        {% if g.user and g.user.role == 'university' %}
+          <a class="btn btn--secondary" href="{{ url_for('employer.students') }}">Студенты</a>
+        {% endif %}
+        <a class="btn btn--secondary" href="{{ url_for('employer.billing') }}">Тарифы</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats py-24">
+    <div class="stat">
+      <span class="stat__value">{{ stats.active_vacancies }}</span>
+      <span class="stat__label">активных вакансий</span>
+    </div>
+    <div class="stat">
+      <span class="stat__value">{{ stats.applications }}</span>
+      <span class="stat__label">откликов всего</span>
+    </div>
+    <div class="stat">
+      <span class="stat__value">{{ stats.new_applications }}</span>
+      <span class="stat__label">новых откликов</span>
+    </div>
+    <div class="stat">
+      <span class="stat__value">{{ stats.views }}</span>
+      <span class="stat__label">просмотров вакансий</span>
+    </div>
+  </div>
+
+  <div class="grid grid--sidebar">
+    <div>
+      <section class="card">
+        <div class="row-between">
+          <h2 class="card__title mb-0">Последние отклики</h2>
+          <a class="link-more" href="{{ url_for('employer.vacancies') }}">Все вакансии</a>
+        </div>
+
+        {% if recent %}
+          <div class="list mt-16">
+            {% for application in recent %}
+              {% set tone = APPLICATION_TONES.get(application.status, 'muted') %}
+              <div class="list__row">
+                <div class="list__main">
+                  <a href="{{ url_for('profiles.detail', user_id=application.user_id) }}">{{ application|display_name }}</a>
+                  <div class="list__meta">
+                    {{ application.vacancy_title }}
+                    {% if application.university %} · {{ application.university }}{% endif %}
+                    · {{ application.created_at|timeago }}
+                  </div>
+                </div>
+                <div class="list__side">
+                  <span class="badge badge--{{ tone }}">{{ statuses.get(application.status, application.status) }}</span>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="notice mt-16 mb-0">Откликов пока нет. Опубликуйте вакансию и проверьте, что требования описаны конкретно.</p>
+        {% endif %}
+      </section>
+
+      {% if not plan_active %}
+        <section class="card mt-16">
+          <h2 class="card__title">База соискателей недоступна</h2>
+          <p class="card__text">На тарифе «{{ plan.name }}» нельзя искать кандидатов по навыкам и вузу. Это доступно на тарифах «Старт» и «Бизнес».</p>
+          <a class="btn btn--secondary" href="{{ url_for('employer.billing') }}">Сравнить тарифы</a>
+        </section>
+      {% endif %}
+    </div>
+
+    <aside class="sidebar">
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Компания</h2>
+        <ul class="sidebar__list">
+          <li><a href="{{ url_for('public.company', company_id=company.id) }}">Публичная страница</a></li>
+          <li><a href="{{ url_for('employer.company_edit') }}">Профиль компании</a></li>
+          {% if company.is_verified %}<li><span class="badge badge--success">{{ icon('check', 12) }} Проверена</span></li>{% endif %}
+        </ul>
+      </div>
+
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Вакансии</h2>
+        <p class="notice mb-12">Активных: {{ stats.active_vacancies }} из {{ plan.vacancies }} по тарифу.</p>
+        <a class="btn btn--secondary btn--block" href="{{ url_for('employer.vacancies') }}">Управлять вакансиями</a>
+      </div>
+
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Кандидаты</h2>
+        <p class="notice mb-12">Поиск студентов по навыкам, вузу и городу.</p>
+        <a class="btn btn--secondary btn--block" href="{{ url_for('profiles.talent') }}">База соискателей</a>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Вакансии — администрирование{% endblock %}
+
+{% block content %}
+<div class="container py-24">
+  <div class="page-head">
+    <h1>Вакансии</h1>
+    <p class="page-head__lead">Архивирование скрывает вакансию из выдачи, не удаляя отклики.</p>
+  </div>
+
+  {% include "admin/_nav.html" %}
+
+  <nav class="tabs mt-16" aria-label="Статус вакансий">
+    {% for key, label in [('', 'Все'), ('published', 'Опубликованные'), ('draft', 'Черновики'), ('archived', 'В архиве')] %}
+      <a href="{{ url_for('admin.vacancies', status=key) if key else url_for('admin.vacancies') }}"{% if status == key %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+
+  {% if vacancies %}
+    <div class="table-wrap mt-16">
+      <table class="table">
+        <caption class="visually-hidden">Вакансии платформы</caption>
+        <thead>
+          <tr>
+            <th scope="col">Вакансия</th>
+            <th scope="col">Компания</th>
+            <th scope="col">Статус</th>
+            <th scope="col">Создана</th>
+            <th scope="col">Просмотры</th>
+            <th scope="col"><span class="visually-hidden">Действия</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for vacancy in vacancies %}
+            <tr>
+              <td><a href="{{ url_for('jobs.detail', vacancy_id=vacancy.id) }}">{{ vacancy.title }}</a></td>
+              <td>
+                {% if vacancy.company_id %}
+                  <a href="{{ url_for('public.company', company_id=vacancy.company_id) }}">{{ vacancy.company_name }}</a>
+                {% else %}
+                  {{ vacancy.company_name }}
+                {% endif %}
+              </td>
+              <td>
+                <span class="badge badge--{% if vacancy.status == 'published' %}success{% elif vacancy.status == 'draft' %}muted{% else %}warning{% endif %}">
+                  {{ VACANCY_STATUSES.get(vacancy.status, vacancy.status) }}
+                </span>
+              </td>
+              <td class="nowrap">{{ vacancy.created_at|date }}</td>
+              <td>{{ vacancy.views }}</td>
+              <td>
+                <div class="table__actions">
+                  {% for key, label in [('published', 'Опубликовать'), ('archived', 'В архив')] %}
+                    <form class="inline-form" method="post" action="{{ url_for('admin.vacancy_status', vacancy_id=vacancy.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="status" value="{{ key }}">
+                      <button class="link-button" type="submit" {% if vacancy.status == key %}disabled{% endif %}>{{ label }}</button>
+                    </form>
+                  {% endfor %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty mt-24">
+      <p class="empty__title">Вакансий нет</p>
+      <p class="empty__text">В выбранном статусе вакансии не найдены.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

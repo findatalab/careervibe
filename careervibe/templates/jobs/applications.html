@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Мои отклики — CareerVibe{% endblock %}
+
+{% block content %}
+<div class="container">
+  <nav class="breadcrumbs" aria-label="Хлебные крошки">
+    <a href="{{ url_for('profiles.dashboard') }}">Кабинет</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Мои отклики</span>
+  </nav>
+
+  <div class="page-head">
+    <div class="page-head__row">
+      <div>
+        <h1>Мои отклики</h1>
+        <p class="page-head__lead">Статусы заявок обновляет работодатель. Если отклик долго без ответа, можно отозвать его и попробовать другую вакансию.</p>
+      </div>
+      <a class="btn btn--secondary" href="{{ url_for('jobs.index') }}">К вакансиям</a>
+    </div>
+  </div>
+
+  <div class="py-24">
+    {% if applications %}
+      <div class="stack">
+        {% for application in applications %}
+          {% set tone = APPLICATION_TONES.get(application.status, 'muted') %}
+          <article class="card">
+            <div class="row-between">
+              <div>
+                <h2 class="card__title">
+                  <a href="{{ url_for('jobs.detail', vacancy_id=application.vacancy_id) }}">{{ application.title }}</a>
+                </h2>
+                <p class="card__meta">
+                  <a href="{{ url_for('public.company', company_id=application.company_id) }}">{{ application.company_name }}</a>
+                  {% if application.is_verified %}<span class="badge badge--success">{{ icon('check', 12) }} Проверена</span>{% endif %}
+                  · {{ EMPLOYMENT.get(application.employment, application.employment) }}
+                  · {{ WORK_MODES.get(application.work_mode, application.work_mode) }}
+                  {% if application.city %}· {{ application.city }}{% endif %}
+                </p>
+              </div>
+              <span class="badge badge--{{ tone }}">{{ APPLICATION_STATUSES.get(application.status, application.status) }}</span>
+            </div>
+
+            <dl class="facts mt-16">
+              <div class="facts__item">
+                <dt>Отправлен</dt>
+                <dd>{{ application.created_at|date }}</dd>
+              </div>
+              <div class="facts__item">
+                <dt>Оценка соответствия</dt>
+                <dd>{% if application.match_score is not none %}{{ application.match_score }} из 100{% else %}—{% endif %}</dd>
+              </div>
+              <div class="facts__item">
+                <dt>Тест</dt>
+                <dd>{% if application.quiz_total %}{{ application.quiz_score }} из {{ application.quiz_total }}{% else %}—{% endif %}</dd>
+              </div>
+            </dl>
+
+            {% if application.match_summary %}
+              <p class="notice mt-16 mb-0">{{ application.match_summary }}</p>
+            {% endif %}
+
+            <div class="answer__actions mt-16">
+              <a class="link-more" href="{{ url_for('jobs.detail', vacancy_id=application.vacancy_id) }}">Открыть вакансию</a>
+              {% if application.status not in ('invited', 'rejected') %}
+                <form class="inline-form" method="post" action="{{ url_for('jobs.withdraw', application_id=application.id) }}" data-confirm="Отозвать отклик? Работодатель больше не увидит вашу заявку.">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="link-button link-button--danger" type="submit">Отозвать отклик</button>
+                </form>
+              {% endif %}
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">
+        <p class="empty__title">Откликов пока нет</p>
+        <p class="empty__text">Отклик отправляется вместе с резюме и оценкой соответствия требованиям вакансии.</p>
+        <a class="btn btn--primary mt-16" href="{{ url_for('jobs.index') }}">Смотреть вакансии</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

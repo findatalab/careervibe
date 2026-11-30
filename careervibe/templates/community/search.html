@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "partials/pagination.html" import pager with context %}
+{% from "partials/cards.html" import question_row with context %}
+
+{% block title %}{% if q %}Поиск: {{ q }}{% else %}Поиск{% endif %} — CareerVibe{% endblock %}
+
+{% block content %}
+<div class="container">
+  <nav class="breadcrumbs" aria-label="Хлебные крошки">
+    <a href="{{ url_for('public.home') }}">Главная</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ url_for('community.index') }}">Сообщество</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Поиск</span>
+  </nav>
+
+  <div class="page-head">
+    <h1>Поиск по сообществу</h1>
+    <p class="page-head__lead">Ищем по заголовкам и текстам вопросов. Для поиска вакансий используйте раздел «Вакансии».</p>
+  </div>
+
+  <form class="search-form py-24" method="get" action="{{ url_for('community.search') }}" role="search">
+    <label class="visually-hidden" for="q">Поисковый запрос</label>
+    <div class="search-form__row">
+      <input class="input" id="q" type="search" name="q" value="{{ q }}" maxlength="120" placeholder="Например: резюме без опыта">
+      <button class="btn btn--primary" type="submit">{{ icon('search', 16) }} Найти</button>
+    </div>
+  </form>
+
+  {% if q %}
+    <p class="muted mb-16">{{ pagination.total }} {{ pagination.total|plural('результат', 'результата', 'результатов') }} по запросу «{{ q }}»</p>
+
+    {% if questions %}
+      <div class="list">
+        {% for question in questions %}{{ question_row(question) }}{% endfor %}
+      </div>
+      {{ pager(pagination) }}
+    {% else %}
+      <div class="empty">
+        <p class="empty__title">Ничего не найдено</p>
+        <p class="empty__text">Проверьте формулировку или задайте вопрос — сообщество ответит.</p>
+        <a class="btn btn--primary mt-16" href="{{ url_for('community.ask') }}">Задать вопрос</a>
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="empty">
+      <p class="empty__title">Введите запрос</p>
+      <p class="empty__text">Например: «собеседование в банке», «резюме без опыта», «стажировка на аналитика».</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% from "partials/cards.html" import vacancy_card with context %}
+{% import "partials/pagination.html" as pager with context %}
+
+{% block title %}Вакансии и стажировки для студентов — CareerVibe{% endblock %}
+{% block description %}Стажировки, начальные позиции и проектная работа для студентов и выпускников. Фильтры по городу, формату работы и доходу.{% endblock %}
+
+{% block content %}
+<div class="container">
+  <nav class="breadcrumbs" aria-label="Хлебные крошки">
+    <a href="{{ url_for('public.home') }}">Главная</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Вакансии</span>
+  </nav>
+
+  <div class="page-head">
+    <h1>Вакансии и стажировки</h1>
+    <p class="page-head__lead">
+      Позиции для студентов, выпускников и начинающих специалистов: стажировки, начальные роли,
+      подработка и проектная работа.
+    </p>
+  </div>
+
+  <div class="grid grid--sidebar py-24">
+    <div>
+      <div class="card__meta mb-16">
+        <span>Найдено {{ total }} {{ total|plural('вакансия', 'вакансии', 'вакансий') }}</span>
+        {% if filters.q %}<span>по запросу «{{ filters.q }}»</span>{% endif %}
+      </div>
+
+      {% if vacancies %}
+        <div class="grid">
+          {% for vacancy in vacancies %}{{ vacancy_card(vacancy) }}{% endfor %}
+        </div>
+        {{ pager.pager(page_obj) }}
+      {% else %}
+        <div class="empty">
+          <div class="empty__title">По этим условиям ничего не нашлось</div>
+          <p class="empty__text">Попробуйте убрать часть фильтров или поискать по названию профессии и навыку.</p>
+          <a class="btn btn--secondary" href="{{ url_for('jobs.index') }}">Сбросить фильтры</a>
+        </div>
+      {% endif %}
+    </div>
+
+    <aside class="sidebar">
+      <form class="sidebar__block" method="get" action="{{ url_for('jobs.index') }}">
+        <h2 class="sidebar__title">Фильтры</h2>
+        <div class="form">
+          <div class="field">
+            <label class="field__label" for="q">Поиск</label>
+            <input class="input" id="q" type="search" name="q" value="{{ filters.q }}" placeholder="Например, аналитик" maxlength="120">
+          </div>
+          <div class="field">
+            <label class="field__label" for="employment">Тип занятости</label>
+            <select class="select" id="employment" name="employment">
+              <option value="">Любой</option>
+              {% for key, label in EMPLOYMENT.items() %}
+                <option value="{{ key }}" {% if filters.employment == key %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="work_mode">Формат работы</label>
+            <select class="select" id="work_mode" name="work_mode">
+              <option value="">Любой</option>
+              {% for key, label in WORK_MODES.items() %}
+                <option value="{{ key }}" {% if filters.work_mode == key %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="city">Город</label>
+            <select class="select" id="city" name="city">
+              <option value="">Любой</option>
+              {% for item in cities %}
+                <option value="{{ item }}" {% if filters.city == item %}selected{% endif %}>{{ item }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="salary_from">Доход от, ₽</label>
+            <input class="input" id="salary_from" type="number" name="salary_from" min="0" max="1000000" step="5000" value="{{ filters.salary_from or '' }}">
+          </div>
+          <div class="field">
+            <label class="field__label" for="sort">Сортировка</label>
+            <select class="select" id="sort" name="sort">
+              <option value="new" {% if filters.sort == 'new' %}selected{% endif %}>Сначала новые</option>
+              <option value="salary" {% if filters.sort == 'salary' %}selected{% endif %}>По доходу</option>
+            </select>
+          </div>
+          <button class="btn btn--primary" type="submit">Применить</button>
+          <a class="btn btn--ghost" href="{{ url_for('jobs.index') }}">Сбросить</a>
+        </div>
+      </form>
+
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Работодателям</h2>
+        <p class="notice mb-12">Публикация вакансии занимает несколько минут, отклики приходят с оценкой соответствия.</p>
+        <a class="btn btn--secondary btn--sm btn--block" href="{{ url_for('jobs.create') }}">Разместить вакансию</a>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

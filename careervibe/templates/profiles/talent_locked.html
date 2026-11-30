@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}База соискателей — тариф — CareerVibe{% endblock %}
+
+{% block content %}
+<div class="container">
+  <nav class="breadcrumbs" aria-label="Хлебные крошки">
+    <a href="{{ url_for('employer.dashboard') }}">Кабинет</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Соискатели</span>
+  </nav>
+
+  <div class="page-head">
+    <h1>База соискателей</h1>
+    <p class="page-head__lead">
+      Карьерные центры и работодатели ищут студентов по навыкам, вузу и городу.
+      Раздел входит в тарифы «Старт» и «Бизнес».
+    </p>
+  </div>
+
+  <div class="grid grid--2 py-24">
+    <div class="card">
+      <h2 class="card__title">Что даёт база соискателей</h2>
+      <ul class="sidebar__list">
+        <li>Поиск по навыкам, описанию резюме, вузу и городу.</li>
+        <li>Профили студентов с опытом стажировок и проектов.</li>
+        <li>Контакты для приглашения на стажировку.</li>
+        <li>Продвинутые профили выше в результатах.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2 class="card__title">Текущий тариф</h2>
+      <p class="card__text">{{ company.name if company else 'Компания' }} работает на базовом тарифе.</p>
+      <p class="notice mb-16">Базовый тариф: одна активная вакансия и отклики на неё. База соискателей недоступна.</p>
+      <a class="btn btn--primary btn--block" href="{{ url_for('employer.billing') }}">Выбрать тариф</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

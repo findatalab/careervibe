@@ -1,0 +1,298 @@
+{% extends "base.html" %}
+
+{% block title %}{{ question.title }} — CareerVibe{% endblock %}
+{% block description %}{{ question.content|striptags|truncate(160) }}{% endblock %}
+
+{% macro attachment_list(files) %}
+  {% if files %}
+    <ul class="attachments">
+      {% for file in files %}
+        <li class="attachments__item">
+          <a href="{{ url_for('public.uploaded_file', name=file.stored_name) }}" target="_blank" rel="noopener">
+            {{ icon('file', 15) }} {{ file.original_name }}
+          </a>
+          <span class="attachments__size">{{ (file.size / 1024)|round(1) }} КБ</span>
+          {% if current_user and (current_user.id == file.user_id or current_user.role == 'admin') %}
+            <form class="inline-form" method="post" action="{{ url_for('community.delete_attachment', attachment_id=file.id) }}" data-confirm="Удалить вложение?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="link-button link-button--danger" type="submit">удалить</button>
+            </form>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endmacro %}
+
+{% macro vote_box(post_url, value, my) %}
+  <div class="vote">
+    {% if current_user %}
+      <form method="post" action="{{ post_url }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="value" value="1">
+        <button class="vote-btn" type="submit" data-active="{{ 'true' if my == 1 else 'false' }}" aria-label="Полезно">{{ icon('arrow-up', 15) }}</button>
+      </form>
+      <span class="vote__count">{{ value }}</span>
+      <form method="post" action="{{ post_url }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="value" value="-1">
+        <button class="vote-btn" type="submit" data-active="{{ 'true' if my == -1 else 'false' }}" aria-label="Не полезно">{{ icon('arrow-down', 15) }}</button>
+      </form>
+    {% else %}
+      <a class="vote-btn" href="{{ url_for('auth.login', next=request.path) }}" aria-label="Войдите, чтобы голосовать">{{ icon('arrow-up', 15) }}</a>
+      <span class="vote__count">{{ value }}</span>
+      <a class="vote-btn" href="{{ url_for('auth.login', next=request.path) }}" aria-label="Войдите, чтобы голосовать">{{ icon('arrow-down', 15) }}</a>
+    {% endif %}
+  </div>
+{% endmacro %}
+
+{% macro report_form(entity_type, entity_id) %}
+  <details class="report">
+    <summary class="link-button">Пожаловаться</summary>
+    <form class="form report__form" method="post" action="{{ url_for('public.report') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="entity_type" value="{{ entity_type }}">
+      <input type="hidden" name="entity_id" value="{{ entity_id }}">
+      <div class="field">
+        <label class="field__label" for="reason-{{ entity_type }}-{{ entity_id }}">Причина</label>
+        <select class="select" id="reason-{{ entity_type }}-{{ entity_id }}" name="reason">
+          <option value="spam">Спам или реклама</option>
+          <option value="abuse">Оскорбления</option>
+          <option value="wrong">Не относится к теме</option>
+          <option value="other">Другое</option>
+        </select>
+      </div>
+      <button class="btn btn--secondary btn--sm" type="submit">Отправить</button>
+    </form>
+  </details>
+{% endmacro %}
+
+{% block content %}
+<div class="container">
+  <nav class="breadcrumbs" aria-label="Хлебные крошки">
+    <a href="{{ url_for('public.home') }}">Главная</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ url_for('community.index') }}">Сообщество</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">{{ question.title|truncate(60) }}</span>
+  </nav>
+
+  <div class="grid grid--sidebar py-24">
+    <div>
+      <article class="answer question">
+        <div class="answer__vote">
+          {{ vote_box(url_for('community.vote_question', question_id=question.id), question.votes, my_vote) }}
+        </div>
+        <div>
+          <header class="question-head">
+            <h1>{{ question.title }}</h1>
+            <div class="question-meta">
+              <a class="answer__author" href="{{ url_for('profiles.detail', user_id=question.author_id) }}">
+                {% if question.avatar %}
+                  <img class="avatar avatar--sm" src="{{ url_for('public.uploaded_file', name=question.avatar) }}" alt="">
+                {% else %}
+                  <span class="avatar avatar--sm avatar--initials">{{ (question.first_name or question.nickname)|initials }}</span>
+                {% endif %}
+                <span>
+                  <strong>{{ question|display_name }}</strong>
+                  <small>{{ ROLES.get(question.role, '') }}{% if question.university %}, {{ question.university }}{% endif %}</small>
+                </span>
+              </a>
+              <span>{{ question.created_at|timeago }}</span>
+              <span>{{ icon('eye', 14) }} {{ question.views }} {{ question.views|plural('просмотр', 'просмотра', 'просмотров') }}</span>
+            </div>
+          </header>
+
+          <div class="prose">{{ question.content_html|safe }}</div>
+
+          {{ attachment_list(question_files) }}
+
+          {% if tags %}
+            <div class="chips mt-16">
+              {% for tag in tags %}
+                <a class="chip" href="{{ url_for('community.tag', name=tag) }}">{{ tag }}</a>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <div class="answer__actions mt-16">
+            {% if can_edit %}
+              <a class="link-more" href="{{ url_for('community.edit_question', question_id=question.id) }}">{{ icon('edit', 15) }} Редактировать</a>
+              <form class="inline-form" method="post" action="{{ url_for('community.delete_question', question_id=question.id) }}" data-confirm="Удалить вопрос вместе с ответами?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="link-button link-button--danger" type="submit">{{ icon('trash', 15) }} Удалить</button>
+              </form>
+            {% endif %}
+            {% if current_user and current_user.id != question.author_id %}
+              {{ report_form('question', question.id) }}
+            {% endif %}
+          </div>
+        </div>
+      </article>
+
+      <section class="answers" id="answers">
+        {% set counter = namespace(value=0) %}
+        {% for answer in answers %}{% set counter.value = counter.value + 1 + answer.children|length %}{% endfor %}
+        <h2 class="answers__title">{{ counter.value }} {{ counter.value|plural('ответ', 'ответа', 'ответов') }}</h2>
+
+        {% if answers %}
+          {% for answer in answers %}
+            <article class="answer {% if answer.is_best %}answer--best{% endif %}" id="answer-{{ answer.id }}">
+              <div class="answer__vote">
+                {{ vote_box(url_for('community.vote_answer', answer_id=answer.id), answer.votes, answer.my_vote) }}
+              </div>
+              <div>
+                {% if answer.is_best %}<p class="answer__best">{{ icon('check', 14) }} Лучший ответ</p>{% endif %}
+                <div class="answer__head">
+                  <a class="answer__author" href="{{ url_for('profiles.detail', user_id=answer.user_id) }}">
+                    {% if answer.avatar %}
+                      <img class="avatar avatar--sm" src="{{ url_for('public.uploaded_file', name=answer.avatar) }}" alt="">
+                    {% else %}
+                      <span class="avatar avatar--sm avatar--initials">{{ (answer.first_name or answer.nickname)|initials }}</span>
+                    {% endif %}
+                    <span>
+                      <strong>{{ answer|display_name }}</strong>
+                      <small>{% if answer.headline %}{{ answer.headline }} · {% endif %}{{ answer.created_at|timeago }}</small>
+                    </span>
+                  </a>
+                  {% if current_user and question.author_id == current_user.id %}
+                    <form method="post" action="{{ url_for('community.best_answer', answer_id=answer.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button class="link-button" type="submit">{% if answer.is_best %}Снять отметку{% else %}Лучший ответ{% endif %}</button>
+                    </form>
+                  {% endif %}
+                </div>
+
+                <div class="prose">{{ answer.content_html|safe }}</div>
+                {{ attachment_list(answer_files.get(answer.id, [])) }}
+
+                <div class="answer__actions">
+                  {% if current_user %}
+                    <details class="answer__reply">
+                      <summary class="link-button">Ответить</summary>
+                      <form class="form report__form" method="post" action="{{ url_for('community.add_answer', question_id=question.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="parent_answer_id" value="{{ answer.id }}">
+                        <div class="field">
+                          <label class="field__label visually-hidden" for="reply-{{ answer.id }}">Комментарий к ответу</label>
+                          <textarea class="textarea" id="reply-{{ answer.id }}" name="content" rows="3" minlength="20" maxlength="8000" required></textarea>
+                        </div>
+                        <button class="btn btn--secondary btn--sm" type="submit">Отправить</button>
+                      </form>
+                    </details>
+                  {% endif %}
+                  {% if current_user and (current_user.id == answer.user_id or current_user.role == 'admin') %}
+                    <a class="link-button" href="{{ url_for('community.edit_answer', answer_id=answer.id) }}">Редактировать</a>
+                    <form class="inline-form" method="post" action="{{ url_for('community.delete_answer', answer_id=answer.id) }}" data-confirm="Удалить ответ?">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button class="link-button link-button--danger" type="submit">Удалить</button>
+                    </form>
+                  {% elif current_user %}
+                    {{ report_form('answer', answer.id) }}
+                  {% endif %}
+                </div>
+
+                {% if answer.children %}
+                  <div class="answer__children">
+                    {% for child in answer.children %}
+                      <article class="answer answer--child" id="answer-{{ child.id }}">
+                        <div class="answer__head">
+                          <a class="answer__author" href="{{ url_for('profiles.detail', user_id=child.user_id) }}">
+                            <strong>{{ child|display_name }}</strong>
+                            <small>{{ child.created_at|timeago }}</small>
+                          </a>
+                          {% if current_user and (current_user.id == child.user_id or current_user.role == 'admin') %}
+                            <div class="answer__actions">
+                              <a class="link-button" href="{{ url_for('community.edit_answer', answer_id=child.id) }}">Редактировать</a>
+                              <form class="inline-form" method="post" action="{{ url_for('community.delete_answer', answer_id=child.id) }}" data-confirm="Удалить комментарий?">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="link-button link-button--danger" type="submit">Удалить</button>
+                              </form>
+                            </div>
+                          {% endif %}
+                        </div>
+                        <div class="prose">{{ child.content_html|safe }}</div>
+                        {{ attachment_list(answer_files.get(child.id, [])) }}
+                      </article>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              </div>
+            </article>
+          {% endfor %}
+        {% else %}
+          <div class="empty">
+            <p class="empty__title">Ответов пока нет</p>
+            <p class="empty__text">Если вы разбираетесь в теме, помогите автору: короткий конкретный ответ полезнее общих советов.</p>
+          </div>
+        {% endif %}
+
+        {% if current_user %}
+          <section class="card mt-24" id="answer-form">
+            <h2 class="card__title">Ваш ответ</h2>
+            <form class="form" method="post" enctype="multipart/form-data" action="{{ url_for('community.add_answer', question_id=question.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="field">
+                <label class="field__label" for="answer-content">Ответ</label>
+                <textarea class="textarea" id="answer-content" name="content" rows="6" minlength="20" maxlength="8000" required placeholder="Поддерживается Markdown: жирный шрифт, списки, код"></textarea>
+                <span class="field__hint">От 20 до 8000 символов. Отвечайте по существу и без личных данных.</span>
+              </div>
+              <div class="field">
+                <label class="field__label" for="answer-files">Вложения</label>
+                <input class="input" id="answer-files" type="file" name="files" multiple accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.md,.zip">
+                <span class="field__hint">До 5 файлов по 8 МБ.</span>
+              </div>
+              <button class="btn btn--primary" type="submit">Опубликовать ответ</button>
+            </form>
+          </section>
+        {% else %}
+          <div class="card mt-24">
+            <p class="mb-12">Войдите, чтобы ответить на вопрос.</p>
+            <a class="btn btn--primary" href="{{ url_for('auth.login', next=request.path) }}">Войти</a>
+          </div>
+        {% endif %}
+      </section>
+
+      {% if related %}
+        <section class="mt-24">
+          <h2 class="answers__title">Связанные вопросы</h2>
+          <div class="list">
+            {% for item in related %}
+              <div class="list__row">
+                <div class="list__main">
+                  <a href="{{ url_for('community.question_detail', question_id=item.id) }}">{{ item.title }}</a>
+                </div>
+                <div class="list__side">{{ item.answers_count }} {{ item.answers_count|plural('ответ', 'ответа', 'ответов') }}</div>
+              </div>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+    </div>
+
+    <aside class="sidebar">
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Об авторе</h2>
+        <a class="sidebar__person" href="{{ url_for('profiles.detail', user_id=question.author_id) }}">
+          {% if question.avatar %}
+            <img class="avatar" src="{{ url_for('public.uploaded_file', name=question.avatar) }}" alt="">
+          {% else %}
+            <span class="avatar avatar--initials">{{ (question.first_name or question.nickname)|initials }}</span>
+          {% endif %}
+          <span>
+            <span class="sidebar__person-name">{{ question|display_name }}</span>
+            <span class="sidebar__person-role">{{ ROLES.get(question.role, '') }}</span>
+          </span>
+        </a>
+        {% if question.headline %}<p class="notice mt-16 mb-0">{{ question.headline }}</p>{% endif %}
+      </div>
+
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Проверка резюме</h2>
+        <p class="notice mb-12">Посмотрите, насколько резюме подходит под выбранную вакансию.</p>
+        <a class="btn btn--secondary btn--block" href="{{ url_for('assessment.index') }}">Разбор резюме</a>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

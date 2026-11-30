@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Студенты вуза — {{ site_name }}{% endblock %}
+{% block content %}
+<div class="container py-24">
+  <nav class="breadcrumbs" aria-label="Навигация">
+    <a href="{{ url_for('employer.dashboard') }}">Кабинет</a>
+    <span aria-hidden="true">/</span>
+    <span>Студенты вуза</span>
+  </nav>
+
+  <div class="page-head page-head--flush">
+    <div class="page-head__row">
+      <div>
+        <h1>Студенты вуза «{{ company.name }}»</h1>
+        <p class="page-head__lead">Студенты, указавшие этот вуз в профиле. Найдено: {{ students|length }}.</p>
+      </div>
+      <div class="btn-group">
+        <a class="btn btn--secondary" href="{{ url_for('employer.students_csv') }}">Скачать CSV</a>
+        <a class="btn btn--secondary" href="{{ url_for('employer.dashboard') }}">В кабинет</a>
+      </div>
+    </div>
+  </div>
+
+  <form class="card form mb-16" method="get" action="{{ url_for('employer.students') }}">
+    <div class="field-row">
+      <div class="field">
+        <label class="field__label" for="q">Имя или ник</label>
+        <input class="input" id="q" name="q" value="{{ filters.q or '' }}">
+      </div>
+      <div class="field">
+        <label class="field__label" for="city">Город</label>
+        <select class="select" id="city" name="city">
+          <option value="">Любой</option>
+          {% for item in cities %}
+            <option value="{{ item }}" {% if filters.city == item %}selected{% endif %}>{{ item }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label class="field__label" for="year">Год выпуска</label>
+        <select class="select" id="year" name="year">
+          <option value="">Любой</option>
+          {% for item in years %}
+            <option value="{{ item }}" {% if filters.year == item %}selected{% endif %}>{{ item }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <button class="btn btn--primary" type="submit">Применить</button>
+  </form>
+
+  {% if vacancies %}
+    <form class="card form mb-16" method="post" action="{{ url_for('employer.recommend_vacancy') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h2 class="card__title">Рекомендовать вакансию студентам</h2>
+      <p class="notice">Студенты получат уведомление в личном кабинете.</p>
+      <div class="field-row">
+        <div class="field">
+          <label class="field__label" for="vacancy_id">Вакансия</label>
+          <select class="select" id="vacancy_id" name="vacancy_id" required>
+            {% for vacancy in vacancies %}
+              <option value="{{ vacancy.id }}">{{ vacancy.title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button class="btn btn--primary" type="submit">Отправить рекомендацию</button>
+      </div>
+    </form>
+  {% else %}
+    <div class="alert alert--info mb-16">
+      <span>Чтобы рекомендовать вакансию студентам, опубликуйте её.
+        <a href="{{ url_for('jobs.create') }}">Создать вакансию</a>.</span>
+    </div>
+  {% endif %}
+
+  {% if students %}
+    <div class="table-wrap">
+      <table class="table">
+        <caption class="visually-hidden">Студенты вуза</caption>
+        <thead>
+          <tr><th>Студент</th><th>Факультет</th><th>Выпуск</th><th>Город</th><th>Навыки</th><th>Профиль</th></tr>
+        </thead>
+        <tbody>
+          {% for student in students %}
+            <tr>
+              <td>
+                <span class="table__user">{{ student|display_name }}</span>
+                {% if student.resume_title %}<span class="list__meta">{{ student.resume_title }}</span>{% endif %}
+              </td>
+              <td>{{ student.faculty or '—' }}</td>
+              <td>{{ student.graduation_year or '—' }}</td>
+              <td>{{ student.city or '—' }}</td>
+              <td>{{ student.skills or '—' }}</td>
+              <td><a href="{{ url_for('profiles.detail', user_id=student.id) }}">Открыть</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty">
+      <p class="empty__title">Студентов пока нет</p>
+      <p class="empty__text">Студенты появятся здесь, когда укажут «{{ company.name }}» в поле «Вуз».</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

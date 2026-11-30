@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}Оценка резюме — CareerVibe{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <h1>Оценка резюме</h1>
+    <p class="page-head__lead">
+      Выберите вакансию — сервис сравнит требования с вашим резюме и покажет, какие пункты совпадают, а каких не хватает.
+    </p>
+  </div>
+
+  <div class="grid grid--sidebar py-24">
+    <div>
+      {% if not resume %}
+        <div class="empty">
+          <p class="empty__title">Сначала нужно резюме</p>
+          <p class="empty__text">Оценка строится по навыкам, опыту и образованию из резюме. Заполнение занимает несколько минут.</p>
+          <a class="btn btn--primary mt-16" href="{{ url_for('profiles.resume', next=url_for('assessment.index')) }}">Заполнить резюме</a>
+        </div>
+      {% else %}
+        <form class="card form" method="post" action="{{ url_for('assessment.run') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field">
+            <label class="field__label" for="vacancy_id">Вакансия</label>
+            <select class="select" id="vacancy_id" name="vacancy_id" required>
+              <option value="">Выберите из списка</option>
+              {% for vacancy in vacancies %}
+                <option value="{{ vacancy.id }}">
+                  {{ vacancy.title }} — {{ vacancy.company_name }}{% if vacancy.city %} ({{ vacancy.city }}){% endif %}
+                </option>
+              {% endfor %}
+            </select>
+            {% if not vacancies %}<p class="field__hint">Пока нет опубликованных вакансий — загляните позже.</p>{% endif %}
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="cover_letter">Сопроводительное письмо</label>
+            <textarea class="textarea" id="cover_letter" name="cover_letter" rows="6" maxlength="3000"
+                      placeholder="Почему вам интересна эта роль и что вы уже делали похожего. Необязательно, но влияет на оценку мотивации."></textarea>
+            <p class="field__hint">До 3000 символов.</p>
+          </div>
+
+          <div class="btn-group">
+            <button class="btn btn--primary" type="submit" {% if not vacancies %}disabled{% endif %}>Проверить соответствие</button>
+            <a class="btn btn--ghost" href="{{ url_for('profiles.resume') }}">Изменить резюме</a>
+          </div>
+        </form>
+
+        <section class="card mt-16">
+          <h2 class="card__title">Как считается оценка</h2>
+          <p class="card__text mb-0">
+            Совпадение навыков — 45 баллов, опыт — 25, образование — 15, формат работы и город — 10, мотивация по письму — 5.
+            Это ориентир для подготовки отклика, а не решение работодателя.
+          </p>
+        </section>
+
+        {% if history %}
+          <section class="mt-24">
+            <h2 class="section__title section__title--sm">История проверок</h2>
+            <div class="list mt-16">
+              {% for item in history %}
+                <div class="list__row">
+                  <div class="list__main">
+                    <a href="{{ url_for('assessment.result', assessment_id=item.id) }}">{{ item.verdict }}</a>
+                    <div class="list__meta">{{ item.created_at|date }} · {{ item.score }} из 100</div>
+                  </div>
+                  <div class="list__side"><span class="score__value">{{ item.score }}</span></div>
+                </div>
+              {% endfor %}
+            </div>
+          </section>
+        {% endif %}
+      {% endif %}
+    </div>
+
+    <aside class="sidebar">
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Кто считает</h2>
+        {% if provider == 'llm' %}
+          <p class="notice mb-0">Оценку формирует языковая модель по заданным критериям. Ответ модели проверяется на допустимый диапазон баллов.</p>
+        {% else %}
+          <p class="notice mb-0">Оценка считается по правилам: сравниваются навыки, опыт, образование и формат работы. Результат воспроизводим и не зависит от внешних сервисов.</p>
+        {% endif %}
+      </div>
+
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Что улучшить в резюме</h2>
+        <ul class="sidebar__list">
+          <li>Перечислите технологии так же, как в вакансии.</li>
+          <li>Укажите стажировки и проекты с датами.</li>
+          <li>Добавьте вуз, факультет и год выпуска.</li>
+          <li>Напишите короткое письмо под конкретную роль.</li>
+        </ul>
+        <a class="btn btn--secondary btn--block" href="{{ url_for('profiles.resume') }}">Открыть резюме</a>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

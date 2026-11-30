@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% from "partials/cards.html" import vacancy_card with context %}
+
+{% block title %}Кабинет — CareerVibe{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <div class="page-head__row">
+      <div>
+        <h1>Кабинет</h1>
+        <p class="page-head__lead">{{ current_user|display_name }}, здесь собрано всё, что важно для откликов: резюме, заявки и подобранные вакансии.</p>
+      </div>
+      <a class="btn btn--primary" href="{{ url_for('jobs.index') }}">Смотреть вакансии</a>
+    </div>
+  </div>
+
+  <div class="stats py-24">
+    <div class="stat">
+      <span class="stat__value">{{ completeness }}%</span>
+      <span class="stat__label">заполнение резюме</span>
+    </div>
+    <div class="stat">
+      <span class="stat__value">{{ applications|length }}</span>
+      <span class="stat__label">{{ applications|length|plural('отклик', 'отклика', 'откликов') }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat__value">{{ assessments|length }}</span>
+      <span class="stat__label">{{ assessments|length|plural('оценка', 'оценки', 'оценок') }} резюме</span>
+    </div>
+    <div class="stat">
+      <span class="stat__value">{% if boosted %}активно{% else %}нет{% endif %}</span>
+      <span class="stat__label">продвижение профиля</span>
+    </div>
+  </div>
+
+  <div class="grid grid--sidebar">
+    <div>
+      <section class="card">
+        <div class="row-between">
+          <h2 class="card__title mb-0">Резюме</h2>
+          <a class="link-more" href="{{ url_for('profiles.resume') }}">{% if resume %}Редактировать{% else %}Заполнить{% endif %}</a>
+        </div>
+        {% if resume %}
+          <p class="card__text mt-16">{{ resume.title or 'Без названия' }}</p>
+          <div class="meter">
+            <div class="meter__head"><span>Заполнение профиля</span><span>{{ completeness }}%</span></div>
+            <div class="meter__track"><div class="meter__fill" data-width="{{ completeness }}"></div></div>
+          </div>
+          {% if resume.skills %}
+            <div class="chips mt-16">
+              {% for skill in resume.skills.split(',')[:10] %}
+                {% if skill.strip() %}<span class="chip">{{ skill.strip() }}</span>{% endif %}
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% else %}
+          <p class="card__text mt-16">Без резюме отклик отправить нельзя: работодатель не увидит ваш профиль.</p>
+          <a class="btn btn--primary" href="{{ url_for('profiles.resume') }}">Создать резюме</a>
+        {% endif %}
+      </section>
+
+      <section class="card mt-16">
+        <div class="row-between">
+          <h2 class="card__title mb-0">Мои отклики</h2>
+          <a class="link-more" href="{{ url_for('jobs.my_applications') }}">Все отклики</a>
+        </div>
+        {% if applications %}
+          <div class="list mt-16">
+            {% for application in applications %}
+              {% set tone = APPLICATION_TONES.get(application.status, 'muted') %}
+              <div class="list__row">
+                <div class="list__main">
+                  <a href="{{ url_for('jobs.detail', vacancy_id=application.vacancy_id) }}">{{ application.title }}</a>
+                  <div class="list__meta">{{ application.company_name }} · {{ application.created_at|date }}</div>
+                </div>
+                <div class="list__side"><span class="badge badge--{{ tone }}">{{ APPLICATION_STATUSES.get(application.status, application.status) }}</span></div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="notice mt-16 mb-0">Откликов пока нет. Начните с вакансий, где требования совпадают с вашими навыками.</p>
+        {% endif %}
+      </section>
+
+      <section class="mt-24">
+        <div class="row-between">
+          <h2 class="section__title section__title--sm">Подобранные вакансии</h2>
+          <a class="link-more" href="{{ url_for('jobs.index') }}">Все вакансии</a>
+        </div>
+        <div class="grid mt-16">
+          {% for vacancy in recommendations %}{{ vacancy_card(vacancy) }}{% endfor %}
+        </div>
+      </section>
+    </div>
+
+    <aside class="sidebar">
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Оценка резюме</h2>
+        <p class="notice mb-12">Сравните резюме с требованиями вакансии и получите разбор по критериям.</p>
+        <a class="btn btn--secondary btn--block" href="{{ url_for('assessment.index') }}">Запустить проверку</a>
+        {% if assessments %}
+          <div class="list mt-16">
+            {% for item in assessments %}
+              <div class="list__row">
+                <div class="list__main">
+                  <a href="{{ url_for('assessment.result', assessment_id=item.id) }}">{{ item.score }} из 100</a>
+                  <div class="list__meta">{{ item.verdict }}</div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Продвижение профиля</h2>
+        {% if boosted %}
+          <p class="notice mb-12">Профиль показывается выше в базе соискателей до окончания срока продвижения.</p>
+        {% else %}
+          <p class="notice mb-12">Продвинутый профиль чаще попадает в подборку работодателей. Продвижение действует 7 дней.</p>
+          <form method="post" action="{{ url_for('profiles.boost_profile') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn--secondary btn--block" type="submit">Продвинуть профиль</button>
+          </form>
+        {% endif %}
+      </div>
+
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Профиль</h2>
+        <ul class="sidebar__list">
+          <li><a href="{{ url_for('profiles.detail', user_id=current_user.id) }}">Как видят работодатели</a></li>
+          <li><a href="{{ url_for('profiles.settings') }}">Настройки и контакты</a></li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

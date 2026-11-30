@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Восстановление пароля — CareerVibe{% endblock %}
+{% block description %}Запрос ссылки для восстановления пароля CareerVibe.{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="auth">
+    <div class="auth__form">
+      <div class="page-head">
+        <h1>Восстановление пароля</h1>
+        <p class="page-head__lead">Укажите почту, с которой вы регистрировались. Мы пришлём ссылку для нового пароля.</p>
+      </div>
+
+      <form class="form" method="post" action="{{ url_for('auth.forgot_password') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="field">
+          <label class="field__label" for="email">Почта <span class="field__req">*</span></label>
+          <input class="input" id="email" type="email" name="email" autocomplete="email" required maxlength="120">
+          <p class="field__hint">Письмо придёт с адреса платформы.</p>
+        </div>
+
+        <div class="form__actions">
+          <button class="btn btn--primary" type="submit">Отправить ссылку</button>
+          <a class="btn btn--ghost" href="{{ url_for('auth.login') }}">Вернуться ко входу</a>
+        </div>
+      </form>
+    </div>
+
+    <aside class="auth__aside">
+      <h2>Что будет дальше</h2>
+      <ul>
+        <li>Мы пришлём одноразовую ссылку на указанную почту.</li>
+        <li>Ссылка действует два часа.</li>
+        <li>Пароль изменится только после того, как вы зададите новый.</li>
+      </ul>
+    </aside>
+  </div>
+</div>
+{% endblock %}

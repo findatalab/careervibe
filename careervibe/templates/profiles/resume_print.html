@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Резюме — {{ profile|display_name }}</title>
+  <link rel="stylesheet" href="{{ asset('css/main.css') }}">
+  <script src="{{ asset('js/print.js') }}" defer></script>
+  <meta name="robots" content="noindex">
+</head>
+<body class="print-page">
+  <div class="print-actions">
+    <button class="btn btn--primary" type="button" data-print>Печать или сохранить в PDF</button>
+    <a class="btn btn--secondary" href="{{ url_for('profiles.resume') }}">Вернуться к резюме</a>
+  </div>
+
+  <article class="print-sheet">
+    <header class="print-head">
+      <h1>{{ profile|display_name }}</h1>
+      {% if resume.title %}<p class="print-head__role">{{ resume.title }}</p>{% endif %}
+      <p class="print-head__meta">
+        {{ profile.city }}{% if profile.city and profile.email %} · {% endif %}{{ profile.email }}
+        {% if profile.telegram %} · {{ profile.telegram }}{% endif %}
+      </p>
+      {% if profile.university %}
+        <p class="print-head__meta">{{ profile.university }}{% if profile.faculty %}, {{ profile.faculty }}{% endif %}{% if profile.graduation_year %}, {{ profile.graduation_year }}{% endif %}</p>
+      {% endif %}
+    </header>
+
+    {% if resume.summary %}
+      <section class="print-block"><h2>О себе</h2><div class="prose">{{ resume.summary|markdown }}</div></section>
+    {% endif %}
+    {% if resume.skills %}
+      <section class="print-block"><h2>Навыки</h2><p>{{ resume.skills }}</p></section>
+    {% endif %}
+    {% if resume.experience %}
+      <section class="print-block"><h2>Опыт и проекты</h2><div class="prose">{{ resume.experience|markdown }}</div></section>
+    {% endif %}
+    {% if resume.education %}
+      <section class="print-block"><h2>Образование</h2><div class="prose">{{ resume.education|markdown }}</div></section>
+    {% endif %}
+    {% if resume.achievements %}
+      <section class="print-block"><h2>Достижения</h2><div class="prose">{{ resume.achievements|markdown }}</div></section>
+    {% endif %}
+    <footer class="print-foot">Составлено на {{ site_name }} · {{ current_year }}</footer>
+  </article>
+</body>
+</html>

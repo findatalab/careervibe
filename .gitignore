@@ -1,0 +1,20 @@
+.venv/
+.venv-ops/
+.dsh-pyenv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.env
+instance/*.db
+instance/*.db-*
+instance/uploads/
+instance/avatars/
+logs/
+*.log
+.coverage
+htmlcov/
+
+# скриншоты для отчёта
+screenshots/

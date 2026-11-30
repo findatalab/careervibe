@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}О платформе — CareerVibe{% endblock %}
+{% block description %}CareerVibe — платформа стажировок и вакансий для студентов и выпускников, объединённая с сообществом карьерных вопросов.{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <h1>О платформе</h1>
+    <p class="page-head__lead">
+      CareerVibe помогает студентам и выпускникам найти первую работу, а компаниям и карьерным центрам — встретить своих людей.
+    </p>
+  </div>
+
+  <div class="grid grid--sidebar py-24">
+    <div>
+      <section class="card">
+        <h2 class="card__title">Задача</h2>
+        <p class="card__text">
+          Первая работа — отдельная задача: у кандидата мало опыта и мало знакомств, у работодателя много откликов и мало времени.
+          Мы соединяем два инструмента на одной площадке: подбор вакансий со стажировками и сообщество, где можно задать вопрос
+          и получить ответ от людей, которые уже прошли этот путь.
+        </p>
+      </section>
+
+      <section class="card mt-16">
+        <h2 class="card__title">Что есть сейчас</h2>
+        <div class="grid grid--2">
+          <div>
+            <h3 class="section__title section__title--sm">Соискателям</h3>
+            <ul class="sidebar__list">
+              <li>Вакансии и стажировки с фильтрами по городу и формату.</li>
+              <li>Резюме и отклики со статусами.</li>
+              <li>Оценка соответствия резюме требованиям вакансии.</li>
+              <li>Сообщество вопросов о карьере и обучении.</li>
+            </ul>
+          </div>
+          <div>
+            <h3 class="section__title section__title--sm">Работодателям и вузам</h3>
+            <ul class="sidebar__list">
+              <li>Страница компании и публикация вакансий.</li>
+              <li>Отборочные вопросы к вакансии.</li>
+              <li>Ранжирование откликов по соответствию.</li>
+              <li>База соискателей для приглашений.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="card mt-16">
+        <h2 class="card__title">Принципы</h2>
+        <ul class="sidebar__list">
+          <li>Публикуем только вакансии с понятными задачами и условиями.</li>
+          <li>Не продаём персональные данные и не скрываем условия в отклике.</li>
+          <li>Модерация проверяет жалобы вручную и фиксирует решения в журнале.</li>
+          <li>Оценка резюме — ориентир для подготовки, решение принимает человек.</li>
+        </ul>
+      </section>
+    </div>
+
+    <aside class="sidebar">
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Разделы</h2>
+        <ul class="sidebar__list">
+          <li><a href="{{ url_for('public.rules') }}">Правила платформы</a></li>
+          <li><a href="{{ url_for('public.help_page') }}">Помощь</a></li>
+          <li><a href="{{ url_for('public.privacy') }}">Политика конфиденциальности</a></li>
+          <li><a href="{{ url_for('public.contacts') }}">Контакты</a></li>
+        </ul>
+      </div>
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Для вузов</h2>
+        <p class="notice mb-12">Аккаунт вуза подключается отдельно: напишите нам, чтобы обсудить доступ к базе студентов.</p>
+        <a class="btn btn--secondary btn--block" href="{{ url_for('public.contacts') }}">Написать</a>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

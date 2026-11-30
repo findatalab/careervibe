@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}{% if mode == 'edit' %}Редактирование вопроса{% else %}Новый вопрос{% endif %} — CareerVibe{% endblock %}
+
+{% block content %}
+<div class="container">
+  <nav class="breadcrumbs" aria-label="Хлебные крошки">
+    <a href="{{ url_for('public.home') }}">Главная</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ url_for('community.index') }}">Сообщество</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">{% if mode == 'edit' %}Редактирование{% else %}Новый вопрос{% endif %}</span>
+  </nav>
+
+  <div class="page-head">
+    <h1>{% if mode == 'edit' %}Редактирование вопроса{% else %}Новый вопрос{% endif %}</h1>
+    <p class="page-head__lead">
+      Хороший вопрос содержит контекст: на каком курсе учитесь, что уже пробовали,
+      какой ответ помог бы. Не публикуйте персональные данные.
+    </p>
+  </div>
+
+  <div class="grid grid--sidebar py-24">
+    <form class="form" method="post" enctype="multipart/form-data"
+          action="{% if mode == 'edit' %}{{ url_for('community.edit_question', question_id=question.id) }}{% else %}{{ url_for('community.ask') }}{% endif %}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="card">
+        <div class="form">
+          <div class="field">
+            <label class="field__label" for="title">Заголовок <span class="field__req">*</span></label>
+            <input class="input" id="title" type="text" name="title" value="{{ form.title }}" minlength="10" maxlength="140" required>
+            <span class="field__hint">Конкретно, одним предложением: «Как оформить резюме без опыта работы на стажировку в банк».</span>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="content">Подробности <span class="field__req">*</span></label>
+            <textarea class="textarea" id="content" name="content" rows="10" minlength="30" maxlength="10000" required>{{ form.content }}</textarea>
+            <span class="field__hint">Поддерживается Markdown. От 30 до 10 000 символов.</span>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="tags">Теги</label>
+            <input class="input" id="tags" type="text" name="tags" value="{{ form.tags }}" maxlength="120">
+            <span class="field__hint">До пяти тегов через запятую: резюме, собеседование, стажировка.</span>
+          </div>
+
+          {% if mode == 'ask' %}
+            <div class="field">
+              <label class="field__label" for="files">Вложения</label>
+              <input class="input" id="files" type="file" name="files" multiple accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.md,.zip">
+              <span class="field__hint">До 5 файлов по 8 МБ. Скриншот вакансии или резюме помогает ответить точнее.</span>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn--primary" type="submit">{% if mode == 'edit' %}Сохранить{% else %}Опубликовать вопрос{% endif %}</button>
+        <a class="btn btn--ghost" href="{% if mode == 'edit' %}{{ url_for('community.question_detail', question_id=question.id) }}{% else %}{{ url_for('community.index') }}{% endif %}">Отмена</a>
+      </div>
+    </form>
+
+    <aside class="sidebar">
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Как получить ответ</h2>
+        <ul class="sidebar__list">
+          <li>Опишите ситуацию: курс, специальность, куда откликаетесь.</li>
+          <li>Напишите, что уже сделали и что именно непонятно.</li>
+          <li>Приложите скриншот, если вопрос про конкретное задание.</li>
+          <li>Не публикуйте паспортные данные и контакты.</li>
+        </ul>
+      </div>
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Правила</h2>
+        <p class="notice mb-12">Вопросы без контекста и реклама удаляются модератором.</p>
+        <a class="link-more" href="{{ url_for('public.rules') }}">Полные правила</a>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

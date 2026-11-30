@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Компании — администрирование{% endblock %}
+
+{% block content %}
+<div class="container py-24">
+  <div class="page-head">
+    <h1>Компании и вузы</h1>
+    <p class="page-head__lead">Метка «Проверена» показывается соискателям в вакансиях и профилях компании.</p>
+  </div>
+
+  {% include "admin/_nav.html" %}
+
+  <form class="search-form mt-16" method="get" action="{{ url_for('admin.companies') }}">
+    <div class="search-form__row">
+      <input class="input" type="search" name="q" value="{{ q }}" placeholder="Название или ИНН" maxlength="120" aria-label="Поиск компаний">
+      <button class="btn btn--primary" type="submit">Найти</button>
+      <a class="btn btn--ghost" href="{{ url_for('admin.companies') }}">Сбросить</a>
+    </div>
+  </form>
+
+  {% if companies %}
+    <div class="table-wrap mt-16">
+      <table class="table">
+        <caption class="visually-hidden">Компании платформы</caption>
+        <thead>
+          <tr>
+            <th scope="col">Компания</th>
+            <th scope="col">Тип</th>
+            <th scope="col">Тариф</th>
+            <th scope="col">Вакансии</th>
+            <th scope="col">Владелец</th>
+            <th scope="col"><span class="visually-hidden">Действия</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for company in companies %}
+            <tr>
+              <td>
+                <a href="{{ url_for('public.company', company_id=company.id) }}">{{ company.name }}</a>
+                <div class="list__meta">
+                  {% if company.inn %}ИНН {{ company.inn }}{% endif %}
+                  {% if company.city %} · {{ company.city }}{% endif %}
+                </div>
+              </td>
+              <td>{{ COMPANY_KINDS.get(company.kind, company.kind) }}</td>
+              <td>{{ PLAN_LABELS.get(company.plan, company.plan) }}</td>
+              <td>{{ company.vacancies }}</td>
+              <td class="small">{{ company.owner_email }}</td>
+              <td>
+                <div class="table__actions">
+                  <form class="inline-form" method="post" action="{{ url_for('admin.company_verify', company_id=company.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="link-button" type="submit">{{ 'Снять метку' if company.is_verified else 'Подтвердить' }}</button>
+                  </form>
+                  {% if company.is_verified %}<span class="badge badge--success">Проверена</span>{% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty mt-24">
+      <p class="empty__title">Компаний нет</p>
+      <p class="empty__text">Измените условия поиска или дождитесь регистрации работодателей.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

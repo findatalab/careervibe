@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Вход — CareerVibe{% endblock %}
+{% block description %}Вход в личный кабинет CareerVibe.{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="auth">
+    <div class="auth__form">
+      <div class="page-head">
+        <h1>Вход в аккаунт</h1>
+        <p class="page-head__lead">Для откликов, публикации вакансий и участия в сообществе.</p>
+      </div>
+
+      <form class="form" method="post" action="{{ url_for('auth.login') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% include "partials/form_guard.html" %}
+        <input type="hidden" name="next" value="{{ next_url or '' }}">
+
+        <div class="field">
+          <label class="field__label" for="email">Рабочая или учебная почта <span class="field__req">*</span></label>
+          <input class="input" id="email" type="email" name="email" value="{{ email }}" autocomplete="email" required maxlength="120">
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="password">Пароль <span class="field__req">*</span></label>
+          <input class="input" id="password" type="password" name="password" autocomplete="current-password" required>
+          <p class="field__hint"><a class="link-more" href="{{ url_for('auth.forgot_password') }}">Забыли пароль?</a></p>
+        </div>
+
+        <div class="form__actions">
+          <button class="btn btn--primary" type="submit">Войти</button>
+          <a class="btn btn--ghost" href="{{ url_for('auth.register') }}">Создать аккаунт</a>
+        </div>
+      </form>
+
+      {% if sso_enabled %}
+        <div class="divider"></div>
+        <p class="field__hint mb-12">Есть учётная запись Финансового университета? Войдите через корпоративный портал.</p>
+        <a class="btn btn--secondary" href="{{ url_for('sso.start') }}">{{ icon('lock', 16) }} Войти через ФА ID</a>
+      {% endif %}
+
+      <p class="auth__switch">
+        Работодатель? <a href="{{ url_for('auth.register', account='employer') }}">Создайте аккаунт компании</a> — публикация вакансий и доступ к откликам.
+      </p>
+    </div>
+
+    <aside class="auth__aside">
+      <h2>Что даёт аккаунт</h2>
+      <ul>
+        <li>Отклики на стажировки и вакансии с оценкой соответствия резюме.</li>
+        <li>Проверка резюме по требованиям конкретной позиции.</li>
+        <li>Личный кабинет со статусами откликов и историей оценок.</li>
+        <li>Вопросы в сообществе и ответы работодателей.</li>
+      </ul>
+    </aside>
+  </div>
+</div>
+{% endblock %}

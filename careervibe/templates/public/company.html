@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "partials/cards.html" import vacancy_card with context %}
+
+{% block title %}{{ company.name }} — компании на CareerVibe{% endblock %}
+{% block description %}{{ company.name }}: вакансии и стажировки для студентов на CareerVibe.{% endblock %}
+
+{% block content %}
+<div class="container">
+  <nav class="breadcrumbs" aria-label="Хлебные крошки">
+    <a href="{{ url_for('public.companies') }}">Компании</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">{{ company.name }}</span>
+  </nav>
+
+  <header class="profile-head">
+    <div class="profile-head__main">
+      {% if company.logo %}
+        <img class="company-logo" src="{{ url_for('public.uploaded_file', name=company.logo) }}" alt="Логотип {{ company.name }}">
+      {% endif %}
+      <h1 class="profile-head__name">{{ company.name }}</h1>
+      <div class="profile-head__meta">
+        <span>{{ COMPANY_KINDS.get(company.kind, company.kind) }}</span>
+        {% if company.industry %}<span>{{ company.industry }}</span>{% endif %}
+        {% if company.city %}<span>{{ company.city }}</span>{% endif %}
+        {% if company.size %}<span>{{ company.size }}</span>{% endif %}
+        {% if company.is_verified %}
+          <span class="badge badge--success">{{ icon('shield', 14) }} Проверена</span>
+        {% endif %}
+      </div>
+      {% if company.website %}
+        <p class="mt-16"><a href="{{ company.website }}" rel="nofollow noopener noreferrer" target="_blank">{{ company.website }}</a></p>
+      {% endif %}
+    </div>
+  </header>
+
+  <div class="grid grid--sidebar py-24">
+    <div>
+      {% if company.description %}
+        <section class="card">
+          <h2 class="card__title">О компании</h2>
+          <div class="prose">{{ company.description|markdown }}</div>
+        </section>
+      {% endif %}
+
+      <section class="mt-24">
+        <div class="row-between">
+          <h2 class="section__title section__title--sm">Вакансии</h2>
+          <span class="muted small">{{ vacancies|length }} {{ vacancies|length|plural('вакансия','вакансии','вакансий') }}</span>
+        </div>
+        {% if vacancies %}
+          <div class="grid grid--2 mt-16">
+            {% for vacancy in vacancies %}
+              {{ vacancy_card(vacancy) }}
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="empty mt-16">
+            <p class="empty__title">Открытых вакансий нет</p>
+            <p class="empty__text">Сейчас компания не публикует вакансии. Посмотрите другие предложения.</p>
+            <a class="btn btn--secondary mt-16" href="{{ url_for('jobs.index') }}">Все вакансии</a>
+          </div>
+        {% endif %}
+      </section>
+    </div>
+
+    <aside class="sidebar">
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Реквизиты</h2>
+        <dl class="facts">
+          {% if company.legal_name %}
+            <div class="facts__item"><dt>Юридическое лицо</dt><dd>{{ company.legal_name }}</dd></div>
+          {% endif %}
+          {% if company.inn %}
+            <div class="facts__item"><dt>ИНН</dt><dd>{{ company.inn }}</dd></div>
+          {% endif %}
+          <div class="facts__item"><dt>Тип аккаунта</dt><dd>{{ COMPANY_KINDS.get(company.kind, company.kind) }}</dd></div>
+          <div class="facts__item"><dt>На платформе с</dt><dd>{{ company.created_at|date }}</dd></div>
+        </dl>
+      </div>
+
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Соискателям</h2>
+        <p class="notice mb-12">Отклик отправляется с резюме и сопроводительным письмом. Статус отклика виден в кабинете.</p>
+        <a class="btn btn--primary btn--block" href="{{ url_for('jobs.index') }}">Найти вакансию</a>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Аналитика откликов — {{ site_name }}{% endblock %}
+{% block content %}
+<div class="container py-24">
+  <nav class="breadcrumbs" aria-label="Навигация">
+    <a href="{{ url_for('employer.dashboard') }}">Кабинет</a>
+    <span aria-hidden="true">/</span>
+    <span>Аналитика</span>
+  </nav>
+
+  <div class="page-head page-head--flush">
+    <div class="page-head__row">
+      <div>
+        <h1>Аналитика откликов</h1>
+        <p class="page-head__lead">{{ company.name }}: просмотры, отклики и конверсия по вакансиям.</p>
+      </div>
+      <a class="btn btn--secondary" href="{{ url_for('employer.vacancies') }}">Мои вакансии</a>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><span class="stat__value">{{ totals.views }}</span> <span class="stat__label">просмотров вакансий</span></div>
+    <div class="stat"><span class="stat__value">{{ totals.applications }}</span> <span class="stat__label">{{ totals.applications|plural("отклик", "отклика", "откликов") }}</span></div>
+    <div class="stat"><span class="stat__value">{{ totals.conversion }}%</span> <span class="stat__label">конверсия в отклик</span></div>
+    <div class="stat"><span class="stat__value">{{ totals.invited }}</span> <span class="stat__label">приглашений</span></div>
+  </div>
+
+  <section class="section">
+    <div class="section__head">
+      <h2 class="section__title section__title--sm">Отклики за 30 дней</h2>
+    </div>
+    <div class="chart" role="img" aria-label="График откликов по дням за последние 30 дней">
+      {% for day in days %}
+        <div class="chart__col" title="{{ day.day }}: {{ day.total }}">
+          <span class="chart__bar" data-height="{{ (day.total / peak * 100)|round(0, 'ceil')|int }}"></span>
+          {% if loop.index % 5 == 1 %}<span class="chart__label">{{ day.label }}</span>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section__head">
+      <h2 class="section__title section__title--sm">По вакансиям</h2>
+    </div>
+    {% if rows %}
+      <div class="table-wrap">
+        <table class="table">
+          <caption class="visually-hidden">Показатели вакансий</caption>
+          <thead>
+            <tr>
+              <th>Вакансия</th>
+              <th>Статус</th>
+              <th>Просмотры</th>
+              <th>Отклики</th>
+              <th>Сильные отклики</th>
+              <th>Средняя оценка</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              <tr>
+                <td><a href="{{ url_for('jobs.detail', vacancy_id=row.id) }}">{{ row.title }}</a></td>
+                <td>{{ VACANCY_STATUSES.get(row.status, row.status) }}</td>
+                <td>{{ row.views }}</td>
+                <td>{{ row.applications }}</td>
+                <td>{{ row.shortlisted or 0 }}</td>
+                <td>{% if row.avg_score %}{{ row.avg_score|round(0, 'common')|int }} из 100{% else %}—{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty"><p class="empty__title">Пока нет данных</p><p class="empty__text">Опубликуйте первую вакансию, чтобы увидеть статистику.</p></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

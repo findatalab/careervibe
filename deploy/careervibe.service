@@ -1,0 +1,46 @@
+[Unit]
+Description=CareerVibe — платформа стажировок и вакансий для студентов
+Documentation=https://careervibe.ru
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+User=careervibe
+Group=careervibe
+WorkingDirectory=/opt/careervibe
+EnvironmentFile=/opt/careervibe/.env
+ExecStart=/opt/careervibe/.venv/bin/gunicorn \
+    --bind 127.0.0.1:8000 \
+    --workers 3 \
+    --threads 4 \
+    --timeout 30 \
+    --graceful-timeout 30 \
+    --keep-alive 5 \
+    --access-logfile /var/log/careervibe/access.log \
+    --error-logfile /var/log/careervibe/error.log \
+    --capture-output \
+    --log-level info \
+    wsgi:app
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=always
+RestartSec=3
+KillSignal=SIGTERM
+
+# Ограничения безопасности
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/careervibe /var/log/careervibe /opt/careervibe/instance
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}Резюме — CareerVibe{% endblock %}
+
+{% block content %}
+<div class="container">
+  <nav class="breadcrumbs" aria-label="Хлебные крошки">
+    <a href="{{ url_for('profiles.dashboard') }}">Кабинет</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Резюме</span>
+  </nav>
+
+  <div class="page-head">
+    <div class="page-head__row">
+      <div>
+        <h1>Резюме</h1>
+        <p class="page-head__lead">
+          Резюме прикладывается к каждому отклику и участвует в оценке соответствия вакансии.
+          Пишите конкретно: инструменты, задачи, результаты.
+        </p>
+      </div>
+      <a class="btn btn--secondary" href="{{ url_for('profiles.resume_print') }}" target="_blank" rel="noopener">Версия для печати</a>
+    </div>
+  </div>
+
+  <div class="grid grid--sidebar py-24">
+    <form class="form" method="post" action="{{ url_for('profiles.resume') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+
+      <div class="card">
+        <div class="form">
+          <div class="field">
+            <label class="field__label" for="title">Желаемая позиция <span class="field__req">*</span></label>
+            <input class="input {% if errors.title %}input--invalid{% endif %}" id="title" type="text" name="title" value="{{ resume_data.title or '' }}" maxlength="120" required placeholder="Стажёр-аналитик">
+            {% if errors.title %}<span class="field__error">{{ errors.title }}</span>{% endif %}
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="summary">О себе <span class="field__req">*</span></label>
+            <textarea class="textarea {% if errors.summary %}textarea--invalid{% endif %}" id="summary" name="summary" rows="5" maxlength="1500" required>{{ resume_data.summary or '' }}</textarea>
+            {% if errors.summary %}<span class="field__error">{{ errors.summary }}</span>{% endif %}
+            <span class="field__hint">Три-четыре предложения: кто вы, что умеете, что ищете. От 30 символов.</span>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="skills">Навыки <span class="field__req">*</span></label>
+            <input class="input {% if errors.skills %}input--invalid{% endif %}" id="skills" type="text" name="skills" value="{{ resume_data.skills or '' }}" maxlength="600" required placeholder="sql, excel, python, powerpoint">
+            {% if errors.skills %}<span class="field__error">{{ errors.skills }}</span>{% endif %}
+            <span class="field__hint">Через запятую, до 15 навыков. Используйте общепринятые названия — по ним идёт подбор.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt-16">
+        <h2 class="card__title">Опыт и образование</h2>
+        <div class="form">
+          <div class="field">
+            <label class="field__label" for="experience">Опыт работы и проектов</label>
+            <textarea class="textarea" id="experience" name="experience" rows="7" maxlength="6000">{{ resume_data.experience or '' }}</textarea>
+            <span class="field__hint">Стажировки, проекты, учебные команды. Позиция, задачи, результат, сроки.</span>
+          </div>
+          <div class="field">
+            <label class="field__label" for="education">Образование</label>
+            <textarea class="textarea" id="education" name="education" rows="4" maxlength="3000">{{ resume_data.education or '' }}</textarea>
+            <span class="field__hint">Вуз, факультет, направление, курс или год выпуска.</span>
+          </div>
+          <div class="field">
+            <label class="field__label" for="achievements">Достижения</label>
+            <textarea class="textarea" id="achievements" name="achievements" rows="4" maxlength="3000">{{ resume_data.achievements or '' }}</textarea>
+            <span class="field__hint">Стипендии, олимпиады, хакатоны, проекты с измеримым результатом.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn--primary" type="submit">Сохранить резюме</button>
+        <a class="btn btn--ghost" href="{{ url_for('profiles.dashboard') }}">Отмена</a>
+      </div>
+    </form>
+
+    <aside class="sidebar">
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Как оценивается резюме</h2>
+        <ul class="sidebar__list">
+          <li>Совпадение навыков с требованиями — 45 баллов.</li>
+          <li>Опыт и его описание — 25 баллов.</li>
+          <li>Образование — 15 баллов.</li>
+          <li>Формат работы и город — 10 баллов.</li>
+          <li>Сопроводительное письмо — 5 баллов.</li>
+        </ul>
+      </div>
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Проверка перед откликом</h2>
+        <p class="notice mb-12">Посмотрите, как резюме выглядит глазами работодателя и насколько подходит под вакансию.</p>
+        <a class="btn btn--secondary btn--block" href="{{ url_for('assessment.index') }}">Оценить соответствие</a>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Помощь — CareerVibe{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <h1>Помощь</h1>
+    <p class="page-head__lead">Короткие ответы на частые вопросы. Если ответа нет — напишите в поддержку.</p>
+  </div>
+
+  <div class="grid grid--sidebar py-24">
+    <div>
+      <section class="card">
+        <h2 class="card__title">Соискателям</h2>
+        <details class="sidebar__block">
+          <summary class="sidebar__summary">Как откликнуться на вакансию</summary>
+          <p class="notice mt-16 mb-0">Откройте вакансию, заполните сопроводительное письмо и ответьте на отборочные вопросы, если они есть. Отклик отправляется с текущей версией резюме.</p>
+        </details>
+        <details class="sidebar__block">
+          <summary class="sidebar__summary">Почему не приходит ответ</summary>
+          <p class="notice mt-16 mb-0">Работодатель сам меняет статус отклика. Актуальное состояние видно в разделе «Мои отклики» с отметкой «Просмотрен» или «Шорт-лист».</p>
+        </details>
+        <details class="sidebar__block">
+          <summary class="sidebar__summary">Как работает оценка резюме</summary>
+          <p class="notice mt-16 mb-0">Сервис сравнивает навыки, опыт, образование и формат работы с требованиями вакансии. Оценка не влияет на решение работодателя и не заменяет отклик.</p>
+        </details>
+        <details class="sidebar__block">
+          <summary class="sidebar__summary">Что с моими данными</summary>
+          <p class="notice mt-16 mb-0">Резюме видят только работодатели с доступом к базе соискателей. Удалить аккаунт можно в настройках профиля.</p>
+        </details>
+      </section>
+
+      <section class="card mt-16">
+        <h2 class="card__title">Работодателям</h2>
+        <details class="sidebar__block">
+          <summary class="sidebar__summary">Как опубликовать вакансию</summary>
+          <p class="notice mt-16 mb-0">Зарегистрируйте аккаунт работодателя, заполните профиль компании и создайте вакансию. Черновик можно сохранить и опубликовать позже.</p>
+        </details>
+        <details class="sidebar__block">
+          <summary class="sidebar__summary">Зачем нужна проверка компании</summary>
+          <p class="notice mt-16 mb-0">Метка «Проверена» подтверждает реквизиты и повышает доверие соискателей. Проверку проводит модератор после заполнения профиля.</p>
+        </details>
+        <details class="sidebar__block">
+          <summary class="sidebar__summary">Что дают отборочные вопросы</summary>
+          <p class="notice mt-16 mb-0">До трёх вопросов с вариантами ответов помогают отсеять нерелевантные отклики. Результат показывается в списке откликов вместе с оценкой соответствия.</p>
+        </details>
+      </section>
+    </div>
+
+    <aside class="sidebar">
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Поддержка</h2>
+        <p class="notice mb-12">Отвечаем по рабочим дням.</p>
+        <a class="btn btn--primary btn--block" href="mailto:{{ contact_email }}">{{ icon('mail', 16) }} {{ contact_email }}</a>
+      </div>
+
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Пожаловаться</h2>
+        <p class="notice mb-12">Кнопка «Пожаловаться» есть на странице вакансии и в обсуждении. Модератор проверит обращение вручную.</p>
+        <ul class="sidebar__list">
+          {% for key, label in reasons.items() %}
+            <li>{{ label }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Документы</h2>
+        <ul class="sidebar__list">
+          <li><a href="{{ url_for('public.rules') }}">Правила платформы</a></li>
+          <li><a href="{{ url_for('public.privacy') }}">Политика конфиденциальности</a></li>
+          <li><a href="{{ url_for('public.contacts') }}">Контакты</a></li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

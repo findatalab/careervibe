@@ -1,0 +1,6 @@
+{# Скрытые поля защиты формы от автоматических отправок. #}
+<div class="honeypot" aria-hidden="true">
+  <label for="website-{{ name|default('form') }}">Сайт</label>
+  <input type="text" id="website-{{ name|default('form') }}" name="website" tabindex="-1" autocomplete="off">
+</div>
+<input type="hidden" name="_ts" value="{{ form_token() }}">

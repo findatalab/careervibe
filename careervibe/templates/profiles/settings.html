@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+
+{% block title %}Настройки профиля — CareerVibe{% endblock %}
+
+{% block content %}
+<div class="container">
+  <nav class="breadcrumbs" aria-label="Хлебные крошки">
+    <a href="{{ url_for('profiles.dashboard') }}">Кабинет</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Настройки</span>
+  </nav>
+
+  <div class="page-head">
+    <h1>Настройки профиля</h1>
+    <p class="page-head__lead">Профиль видят работодатели и участники сообщества. Контакты открываются работодателям на платных тарифах.</p>
+  </div>
+
+  <div class="grid grid--sidebar py-24">
+    <form class="form" method="post" enctype="multipart/form-data" action="{{ url_for('profiles.settings') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="card">
+        <h2 class="card__title">Основное</h2>
+        <div class="form">
+          <div class="avatar-upload">
+            {% if profile.avatar %}
+              <img class="avatar avatar--lg" src="{{ url_for('public.uploaded_file', name=profile.avatar) }}" alt="Текущий аватар">
+            {% else %}
+              <span class="avatar avatar--lg avatar--initials">{{ (profile.first_name or profile.nickname)|initials }}</span>
+            {% endif %}
+            <div class="field">
+              <label class="field__label" for="avatar">Фотография</label>
+              <input class="input" id="avatar" type="file" name="avatar" accept=".png,.jpg,.jpeg,.gif,.webp">
+              <span class="field__hint">PNG, JPG, GIF или WebP до 8 МБ. Квадратное изображение смотрится лучше.</span>
+              {% if errors.avatar %}<span class="field__error">{{ errors.avatar }}</span>{% endif %}
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label class="field__label" for="first_name">Имя <span class="field__req">*</span></label>
+              <input class="input {% if errors.first_name %}input--invalid{% endif %}" id="first_name" type="text" name="first_name" value="{{ profile.first_name or '' }}" maxlength="60" required>
+              {% if errors.first_name %}<span class="field__error">{{ errors.first_name }}</span>{% endif %}
+            </div>
+            <div class="field">
+              <label class="field__label" for="last_name">Фамилия <span class="field__req">*</span></label>
+              <input class="input {% if errors.last_name %}input--invalid{% endif %}" id="last_name" type="text" name="last_name" value="{{ profile.last_name or '' }}" maxlength="60" required>
+              {% if errors.last_name %}<span class="field__error">{{ errors.last_name }}</span>{% endif %}
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="nickname">Никнейм <span class="field__req">*</span></label>
+            <input class="input {% if errors.nickname %}input--invalid{% endif %}" id="nickname" type="text" name="nickname" value="{{ profile.nickname or '' }}" maxlength="32" required>
+            {% if errors.nickname %}<span class="field__error">{{ errors.nickname }}</span>{% endif %}
+            <span class="field__hint">Отображается в сообществе. 3–32 символа: буквы, цифры, точка, дефис.</span>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="headline">Коротко о себе</label>
+            <input class="input" id="headline" type="text" name="headline" value="{{ profile.headline or '' }}" maxlength="120" placeholder="Студент 3 курса, ищу стажировку в аналитике">
+            <span class="field__hint">Одна строка — её видно в профиле и под ответами.</span>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="bio">Описание</label>
+            <textarea class="textarea" id="bio" name="bio" rows="6" maxlength="2000">{{ profile.bio or '' }}</textarea>
+            <span class="field__hint">Что изучаете, чем интересуетесь, какую роль ищете. Поддерживается Markdown.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt-16">
+        <h2 class="card__title">Образование и город</h2>
+        <div class="form">
+          <div class="field">
+            <label class="field__label" for="university">Вуз</label>
+            <input class="input" id="university" type="text" name="university" value="{{ profile.university or '' }}" maxlength="160">
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label class="field__label" for="faculty">Факультет</label>
+              <input class="input" id="faculty" type="text" name="faculty" value="{{ profile.faculty or '' }}" maxlength="160">
+            </div>
+            <div class="field">
+              <label class="field__label" for="graduation_year">Год выпуска</label>
+              <input class="input {% if errors.graduation_year %}input--invalid{% endif %}" id="graduation_year" type="number" min="1950" max="2035" name="graduation_year" value="{{ profile.graduation_year or '' }}">
+              {% if errors.graduation_year %}<span class="field__error">{{ errors.graduation_year }}</span>{% endif %}
+            </div>
+          </div>
+          <div class="field">
+            <label class="field__label" for="city">Город</label>
+            <input class="input" id="city" type="text" name="city" value="{{ profile.city or '' }}" maxlength="80">
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt-16">
+        <h2 class="card__title">Навыки и контакты</h2>
+        <div class="form">
+          <div class="field">
+            <label class="field__label" for="skills">Навыки</label>
+            <input class="input" id="skills" type="text" name="skills" value="{{ profile.skills or '' }}" maxlength="600" placeholder="excel, sql, python">
+            <span class="field__hint">Через запятую, до 12 навыков. По ним работает подбор и оценка соответствия.</span>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label class="field__label" for="telegram">Telegram</label>
+              <input class="input" id="telegram" type="text" name="telegram" value="{{ profile.telegram or '' }}" maxlength="64" placeholder="username">
+            </div>
+            <div class="field">
+              <label class="field__label" for="website">Сайт или портфолио</label>
+              <input class="input {% if errors.website %}input--invalid{% endif %}" id="website" type="url" name="website" value="{{ profile.website or '' }}" maxlength="200" placeholder="https://">
+              {% if errors.website %}<span class="field__error">{{ errors.website }}</span>{% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn--primary" type="submit">Сохранить изменения</button>
+        <a class="btn btn--ghost" href="{{ url_for('profiles.detail', user_id=profile.id) }}">Открыть профиль</a>
+      </div>
+    </form>
+
+    <aside class="sidebar">
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Пароль</h2>
+        <form class="form" method="post" action="{{ url_for('profiles.password') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field">
+            <label class="field__label" for="current_password">Текущий пароль</label>
+            <input class="input" id="current_password" type="password" name="current_password" required autocomplete="current-password">
+          </div>
+          <div class="field">
+            <label class="field__label" for="new_password">Новый пароль</label>
+            <input class="input" id="new_password" type="password" name="new_password" minlength="8" required autocomplete="new-password">
+            <span class="field__hint">Не меньше 8 символов, буквы и цифры.</span>
+          </div>
+          <div class="field">
+            <label class="field__label" for="new_password_confirm">Повтор пароля</label>
+            <input class="input" id="new_password_confirm" type="password" name="new_password_confirm" minlength="8" required autocomplete="new-password">
+          </div>
+          <button class="btn btn--secondary btn--block" type="submit">Обновить пароль</button>
+        </form>
+      </div>
+
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Активные сессии</h2>
+        <p class="notice mb-12">Если вы входили с чужого устройства, завершите все сессии — они потребуют повторного входа.</p>
+        <form class="form" method="post" action="{{ url_for('profiles.revoke_sessions') }}" data-confirm="Завершить все сессии, включая текущую?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn--secondary btn--block" type="submit">Завершить все сессии</button>
+        </form>
+      </div>
+
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Удаление аккаунта</h2>
+        <p class="notice mb-12">Профиль и резюме скрываются сразу. Восстановление невозможно.</p>
+        <form class="form" method="post" action="{{ url_for('profiles.delete_account') }}" data-confirm="Удалить аккаунт? Действие необратимо.">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field">
+            <label class="field__label" for="confirm">Введите слово УДАЛИТЬ</label>
+            <input class="input" id="confirm" type="text" name="confirm" required autocomplete="off">
+          </div>
+          <button class="btn btn--danger btn--block" type="submit">Удалить аккаунт</button>
+        </form>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

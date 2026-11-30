@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% from "partials/pagination.html" import pager with context %}
+
+{% block title %}База соискателей — CareerVibe{% endblock %}
+
+{% block content %}
+<div class="container">
+  <nav class="breadcrumbs" aria-label="Хлебные крошки">
+    <a href="{{ url_for('employer.dashboard') }}">Кабинет</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Соискатели</span>
+  </nav>
+
+  <div class="page-head">
+    <div class="page-head__row">
+      <div>
+        <h1>База соискателей</h1>
+        <p class="page-head__lead">Студенты и выпускники с заполненным резюме. Поиск идёт по навыкам, описанию, вузу и городу.</p>
+      </div>
+      <a class="btn btn--secondary" href="{{ url_for('employer.vacancies') }}">Мои вакансии</a>
+    </div>
+  </div>
+
+  <div class="grid grid--sidebar py-24">
+    <div>
+      <div class="row-between mb-16">
+        <p class="muted mb-0">Найдено {{ total }} {{ total|plural('соискатель', 'соискателя', 'соискателей') }}</p>
+        {% if filters.q %}
+          <a class="link-more" href="{{ url_for('profiles.talent') }}">Сбросить поиск</a>
+        {% endif %}
+      </div>
+
+      {% if candidates %}
+        <div class="stack">
+          {% for candidate in candidates %}
+            <article class="card">
+              <div class="row-between">
+                <div class="candidate">
+                  {% if candidate.avatar %}
+                    <img class="avatar" src="{{ url_for('public.uploaded_file', name=candidate.avatar) }}" alt="">
+                  {% else %}
+                    <span class="avatar avatar--initials">{{ (candidate.first_name or candidate.nickname)|initials }}</span>
+                  {% endif %}
+                  <div>
+                    <h2 class="card__title">
+                      <a href="{{ url_for('profiles.detail', user_id=candidate.id) }}">{{ candidate|display_name }}</a>
+                    </h2>
+                    <p class="card__meta">{{ candidate.resume_title or 'Соискатель' }}</p>
+                    <p class="card__meta">
+                      {% if candidate.university %}{{ candidate.university }}{% if candidate.faculty %}, {{ candidate.faculty }}{% endif %}{% endif %}
+                      {% if candidate.graduation_year %} · выпуск {{ candidate.graduation_year }}{% endif %}
+                      {% if candidate.city %} · {{ candidate.city }}{% endif %}
+                    </p>
+                  </div>
+                </div>
+                {% if candidate.boosted_until %}<span class="badge badge--info">Продвигается</span>{% endif %}
+              </div>
+
+              {% if candidate.resume_summary %}
+                <p class="card__text mt-16">{{ candidate.resume_summary|truncate(240) }}</p>
+              {% endif %}
+
+              {% if candidate.resume_skills %}
+                <div class="chips mt-16">
+                  {% for skill in candidate.resume_skills.split(',')[:8] %}
+                    {% if skill.strip() %}<span class="chip">{{ skill.strip() }}</span>{% endif %}
+                  {% endfor %}
+                </div>
+              {% endif %}
+
+              <div class="answer__actions mt-16">
+                <a class="link-more" href="{{ url_for('profiles.detail', user_id=candidate.id) }}">Открыть профиль</a>
+                {% if can_contact and candidate.telegram %}
+                  <span class="muted small">{{ icon('send', 14) }} @{{ candidate.telegram }}</span>
+                {% elif not can_contact %}
+                  <a class="link-more" href="{{ url_for('employer.billing') }}">Контакты на платном тарифе</a>
+                {% endif %}
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+        {{ pager(page_obj) }}
+      {% else %}
+        <div class="empty">
+          <p class="empty__title">Соискатели не найдены</p>
+          <p class="empty__text">Попробуйте изменить запрос или снять часть фильтров — база пополняется по мере регистрации студентов.</p>
+          <a class="btn btn--secondary mt-16" href="{{ url_for('profiles.talent') }}">Сбросить фильтры</a>
+        </div>
+      {% endif %}
+    </div>
+
+    <aside class="sidebar">
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Поиск</h2>
+        <form class="form" method="get" action="{{ url_for('profiles.talent') }}">
+          <div class="field">
+            <label class="field__label" for="q">Навыки или слова из резюме</label>
+            <input class="input" id="q" type="search" name="q" value="{{ filters.q }}" maxlength="120" placeholder="sql, анализ данных">
+          </div>
+          <div class="field">
+            <label class="field__label" for="city">Город</label>
+            <select class="select" id="city" name="city">
+              <option value="">Любой город</option>
+              {% for city in cities %}
+                <option value="{{ city }}" {% if filters.city == city %}selected{% endif %}>{{ city }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="university">Вуз</label>
+            <input class="input" id="university" type="text" name="university" value="{{ filters.university }}" maxlength="120">
+          </div>
+          <div class="field">
+            <label class="field__label" for="graduation_year">Год выпуска</label>
+            <input class="input" id="graduation_year" type="number" min="1950" max="2035" name="graduation_year" value="{{ filters.graduation_year or '' }}">
+          </div>
+          <button class="btn btn--primary btn--block" type="submit">Применить</button>
+        </form>
+      </div>
+
+      <div class="sidebar__block">
+        <h2 class="sidebar__title">Тариф</h2>
+        {% if can_contact %}
+          <p class="notice mb-0">Контакты соискателей доступны на вашем тарифе.</p>
+        {% else %}
+          <p class="notice mb-12">Контакты открываются на тарифах «Старт» и «Бизнес».</p>
+          <a class="btn btn--secondary btn--block" href="{{ url_for('employer.billing') }}">Посмотреть тарифы</a>
+        {% endif %}
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}
