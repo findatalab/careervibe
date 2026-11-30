@@ -18,7 +18,7 @@
         <form method="post" action="{{ url_for('profiles.notifications_read') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="next" value="{{ url_for('profiles.notifications_page') }}">
-          <button class="btn btn--secondary" type="submit">Отметить всё прочитанным</button>
+          <button class="btn btn--secondary" type="submit">Прочитать все</button>
         </form>
       {% endif %}
     </div>
@@ -40,7 +40,7 @@
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <input type="hidden" name="notification_id" value="{{ item.id }}">
               <input type="hidden" name="next" value="{{ url_for('profiles.notifications_page') }}">
-              <button class="link-button" type="submit">Прочитано</button>
+              <button class="link-button" type="submit">Отметить прочитанным</button>
             </form>
           {% endif %}
         </li>
