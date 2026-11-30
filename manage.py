@@ -673,6 +673,29 @@ def seed() -> None:
             },
         )
 
+    # --- уведомления, чтобы раздел не был пустым в демо
+    from careervibe.services import notifications
+
+    employer_owner = query(
+        "SELECT c.owner_id FROM companies c JOIN vacancies v ON v.company_id = c.id ORDER BY v.id LIMIT 1",
+        one=True,
+    )
+    if employer_owner:
+        notifications.notify(
+            employer_owner["owner_id"],
+            "Новый отклик на вакансию",
+            body="Анна Ковалёва откликнулась на «Стажёр-аналитик в отдел риск-моделирования».",
+            url="/employer/vacancies",
+            kind="application",
+        )
+    notifications.notify(
+        anna,
+        "Отклик отправлен",
+        body="Работодатель увидит резюме и сопроводительное письмо. Статус появится в кабинете.",
+        url="/applications",
+        kind="application",
+    )
+
     click.echo("Демо-данные: компании, 3 соискателя, 6 вакансий, 5 вопросов, отклик.")
     click.echo("Пароль демо-пользователей: DemoPass123")
 
