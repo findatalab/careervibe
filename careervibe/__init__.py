@@ -7,7 +7,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from flask import Flask, g, render_template, request
+from flask import Flask, g, render_template, request, url_for
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from . import auth, db, security
@@ -104,12 +104,24 @@ def _register_blueprints(app: Flask) -> None:
     app.register_blueprint(sso.bp)
 
 
+def _asset_url(app: Flask, filename: str) -> str:
+    """Ссылка на статику с версией: после обновления браузер не держит старый файл."""
+    path = Path(app.static_folder or "") / filename
+    try:
+        version = str(int(path.stat().st_mtime))
+    except OSError:
+        version = app.config.get("VERSION", "2")
+    return url_for("static", filename=filename, v=version)
+
+
 def _register_jinja(app: Flask) -> None:
     app.jinja_env.trim_blocks = True
     app.jinja_env.lstrip_blocks = True
     app.jinja_env.globals.update(
         icon=icon,
+        asset=lambda filename: _asset_url(app, filename),
         csrf_token=security.csrf_token,
+        form_token=security.form_token,
         site_name=app.config["SITE_NAME"],
         current_year=datetime.now(timezone.utc).year,
         EMPLOYMENT=EMPLOYMENT,
@@ -136,9 +148,12 @@ def _register_jinja(app: Flask) -> None:
 
     @app.context_processor
     def inject_globals():
+        from .services import notifications as _notifications
+
         user = auth.current_user()
         return {
             "current_user": user,
+            "unread_notifications": _notifications.unread_count(user["id"]) if user else 0,
             "payments_mode": app.config.get("PAYMENTS_MODE", "disabled"),
             "sso_enabled": app.config.get("FA_SSO_ENABLED", False),
             "contact_email": app.config.get("CONTACT_EMAIL", ""),

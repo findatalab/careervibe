@@ -16,10 +16,10 @@ from flask import (
     url_for,
 )
 
-from ..auth import company_for, current_user, is_admin, login_required
+from ..auth import company_for, current_user, is_admin, login_required, logout_user
 from ..db import execute, insert, query, scalar, utcnow
 from ..security import rate_limit, safe_next, store_upload
-from ..services import boosts, plans
+from ..services import boosts, notifications, plans
 from ..services.audit import log_event
 from ..utils import (
     like_pattern,
@@ -386,3 +386,50 @@ def boost_profile():
     ok, message = boosts.boost_profile(g.user)
     flash(message, "success" if ok else "info")
     return redirect(url_for("profiles.dashboard"))
+
+
+# ---------------------------------------------------------------------------
+# Уведомления
+# ---------------------------------------------------------------------------
+@bp.get("/resume/print")
+@login_required
+def resume_print():
+    """Версия резюме для печати и сохранения в PDF средствами браузера."""
+    resume = query("SELECT * FROM resumes WHERE user_id = ?", (g.user["id"],), one=True)
+    if resume is None:
+        flash("Сначала заполните резюме.", "info")
+        return redirect(url_for("profiles.resume"))
+    return render_template("profiles/resume_print.html", resume=resume, profile=g.user)
+
+
+@bp.get("/notifications")
+@login_required
+def notifications_page():
+    items = notifications.all_for(g.user["id"], limit=100)
+    return render_template("profiles/notifications.html", items=items)
+
+
+@bp.post("/notifications/read")
+@login_required
+def notifications_read():
+    notification_id = request.form.get("notification_id", type=int)
+    notifications.mark_read(g.user["id"], notification_id)
+    flash("Уведомления отмечены прочитанными.", "success")
+    return redirect(safe_next(request.form.get("next"), url_for("profiles.notifications_page")))
+
+
+# ---------------------------------------------------------------------------
+# Безопасность сессии
+# ---------------------------------------------------------------------------
+@bp.post("/settings/sessions/revoke")
+@login_required
+def revoke_sessions():
+    """Завершает сессии на других устройствах: версия сессии увеличивается."""
+    execute(
+        "UPDATE users SET session_version = session_version + 1, updated_at = ? WHERE id = ?",
+        (utcnow(), g.user["id"]),
+    )
+    log_event("sessions.revoke", "user", g.user["id"])
+    logout_user()
+    flash("Все сессии завершены. Войдите заново.", "success")
+    return redirect(url_for("auth.login"))

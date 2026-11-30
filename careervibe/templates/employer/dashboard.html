@@ -14,6 +14,10 @@
       </div>
       <div class="profile-head__actions">
         <a class="btn btn--primary" href="{{ url_for('jobs.create') }}">{{ icon('plus', 16) }} Новая вакансия</a>
+        <a class="btn btn--secondary" href="{{ url_for('employer.analytics') }}">Аналитика</a>
+        {% if g.user and g.user.role == 'university' %}
+          <a class="btn btn--secondary" href="{{ url_for('employer.students') }}">Студенты</a>
+        {% endif %}
         <a class="btn btn--secondary" href="{{ url_for('employer.billing') }}">Тарифы</a>
       </div>
     </div>

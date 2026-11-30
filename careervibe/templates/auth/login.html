@@ -13,6 +13,7 @@
 
       <form class="form" method="post" action="{{ url_for('auth.login') }}" novalidate>
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% include "partials/form_guard.html" %}
         <input type="hidden" name="next" value="{{ next_url or '' }}">
 
         <div class="field">

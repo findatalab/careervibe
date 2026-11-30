@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "partials/cards.html" import vacancy_card %}
+{% block title %}Закладки — {{ site_name }}{% endblock %}
+{% block content %}
+<div class="container py-24">
+  <nav class="breadcrumbs" aria-label="Навигация">
+    <a href="{{ url_for('profiles.dashboard') }}">Кабинет</a>
+    <span aria-hidden="true">/</span>
+    <span>Закладки</span>
+  </nav>
+
+  <div class="page-head page-head--flush">
+    <div class="page-head__row">
+      <div>
+        <h1>Закладки</h1>
+        <p class="page-head__lead">Вакансии, которые вы сохранили. Всего: {{ vacancies|length }}.</p>
+      </div>
+      <a class="btn btn--secondary" href="{{ url_for('jobs.index') }}">Все вакансии</a>
+    </div>
+  </div>
+
+  {% if vacancies %}
+    <div class="grid grid--2">
+      {% for vacancy in vacancies %}
+        {{ vacancy_card(vacancy) }}
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">
+      <p class="empty__title">Пока пусто</p>
+      <p class="empty__text">Нажмите «Сохранить вакансию» на странице интересной позиции, чтобы вернуться к ней позже.</p>
+      <a class="btn btn--primary mt-16" href="{{ url_for('jobs.index') }}">Смотреть вакансии</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

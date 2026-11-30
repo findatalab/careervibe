@@ -17,7 +17,12 @@ def load_current_user() -> None:
         return
     row = query("SELECT * FROM users WHERE id = ? AND is_active = 1", (user_id,), one=True)
     if row is None:
-        session.pop("user_id", None)
+        session.clear()
+        return
+    version = session.get("session_version")
+    if version is not None and int(version) != int(row["session_version"] or 0):
+        # Пароль изменили — старые сессии недействительны.
+        session.clear()
         return
     g.user = row
     seen = session.get("_seen_at", 0)
@@ -74,6 +79,7 @@ def company_for(user=None):
 def login_user(user) -> None:
     session.clear()
     session["user_id"] = user["id"]
+    session["session_version"] = int(user["session_version"] or 0)
     session.permanent = True
 
 

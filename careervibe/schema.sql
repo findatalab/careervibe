@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS users (
     website         TEXT NOT NULL DEFAULT '',
     avatar          TEXT NOT NULL DEFAULT '',
     is_active       INTEGER NOT NULL DEFAULT 1,
+    session_version INTEGER NOT NULL DEFAULT 0,
     email_verified_at TEXT,
     boosted_until   TEXT,
     last_seen_at    TEXT,
@@ -290,3 +291,42 @@ CREATE TABLE IF NOT EXISTS audit_log (
 );
 
 CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_at);
+
+-- ---------------------------------------------------------------------------
+-- Защита от подбора пароля
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS login_attempts (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    email      TEXT NOT NULL DEFAULT '',
+    ip         TEXT NOT NULL DEFAULT '',
+    ok         INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_login_attempts_email ON login_attempts(email, created_at);
+CREATE INDEX IF NOT EXISTS idx_login_attempts_ip ON login_attempts(ip, created_at);
+
+-- ---------------------------------------------------------------------------
+-- Продукт: закладки вакансий и уведомления
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS saved_vacancies (
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    vacancy_id INTEGER NOT NULL REFERENCES vacancies(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, vacancy_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_saved_vacancies_user ON saved_vacancies(user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS notifications (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind       TEXT NOT NULL DEFAULT 'info',
+    title      TEXT NOT NULL,
+    body       TEXT NOT NULL DEFAULT '',
+    url        TEXT NOT NULL DEFAULT '',
+    is_read    INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, is_read, created_at);

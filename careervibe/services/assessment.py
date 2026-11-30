@@ -16,6 +16,8 @@ from dataclasses import asdict, dataclass, field
 
 from flask import current_app
 
+from ..security import safe_outbound_url
+
 log = logging.getLogger(__name__)
 
 WEIGHTS = {"skills": 45, "experience": 25, "education": 15, "format": 10, "motivation": 5}
@@ -218,8 +220,9 @@ def _evaluate_llm(user, vacancy, resume, cover_letter: str) -> MatchResult:
         "temperature": 0.2,
         "response_format": {"type": "json_object"},
     }
+    base_url = safe_outbound_url(current_app.config["LLM_BASE_URL"].rstrip("/"))
     request = urllib.request.Request(
-        current_app.config["LLM_BASE_URL"].rstrip("/") + "/chat/completions",
+        base_url + "/chat/completions",
         data=json.dumps(payload).encode("utf-8"),
         headers={
             "Content-Type": "application/json",

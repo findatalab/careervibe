@@ -43,10 +43,12 @@ class Config:
     MAX_CONTENT_LENGTH = env_int("MAX_UPLOAD_MB", 8) * 1024 * 1024
 
     # --- Сессии и cookies -------------------------------------------------
+    SESSION_COOKIE_NAME = "cv_session"
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_SECURE = env_bool("SESSION_COOKIE_SECURE", False)
     PERMANENT_SESSION_LIFETIME = 60 * 60 * 24 * 14
+    SESSION_REFRESH_EACH_REQUEST = False
     REMEMBER_COOKIE_DURATION = 60 * 60 * 24 * 14
 
     # --- Безопасность -----------------------------------------------------
@@ -54,6 +56,8 @@ class Config:
     RATELIMIT_ENABLED = env_bool("RATELIMIT_ENABLED", True)
     TRUST_PROXY = env_bool("TRUST_PROXY", False)
     HSTS_ENABLED = env_bool("HSTS_ENABLED", False)
+    #: скрытое поле и минимальное время заполнения формы (защита от ботов)
+    FORM_GUARD_ENABLED = env_bool("FORM_GUARD_ENABLED", True)
 
     # --- Загрузки ---------------------------------------------------------
     MAX_UPLOAD_FILES = 5
@@ -120,3 +124,4 @@ class TestConfig(Config):
     MAIL_BACKEND = "memory"
     MAIL_FROM = "no-reply@test.local"
     WTF_CSRF_ENABLED = False
+    FORM_GUARD_ENABLED = False

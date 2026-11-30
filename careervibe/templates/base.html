@@ -6,8 +6,8 @@
   <title>{% block title %}{{ site_name }} — вакансии и сообщество для студентов{% endblock %}</title>
   <meta name="description" content="{% block description %}Стажировки и первые рабочие места для студентов и выпускников, разбор резюме и профессиональное сообщество.{% endblock %}">
   <meta name="theme-color" content="#2F4F8D">
-  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  <link rel="icon" href="{{ asset('img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ asset('css/main.css') }}">
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -47,6 +47,11 @@
 
     <div class="userbar">
       {% if current_user %}
+        <a class="bell" href="{{ url_for('profiles.notifications_page') }}"
+           aria-label="Уведомления{% if unread_notifications %}: {{ unread_notifications }} новых{% endif %}">
+          {{ icon('inbox', 20) }}
+          {% if unread_notifications %}<span class="bell__count">{{ unread_notifications }}</span>{% endif %}
+        </a>
         <details class="usermenu">
           <summary>
             <span class="avatar avatar--sm">
@@ -59,11 +64,18 @@
             <span>{{ current_user|display_name }}</span>
           </summary>
           <div class="usermenu__panel">
+            <a href="{{ url_for('profiles.notifications_page') }}" class="usermenu__notify">
+              Уведомления{% if unread_notifications %} <span class="badge badge--info">{{ unread_notifications }}</span>{% endif %}
+            </a>
             {% if current_user.role == 'admin' %}
               <a href="{{ url_for('admin.index') }}">Администрирование</a>
             {% elif current_user.role in ('employer', 'university') %}
               <a href="{{ url_for('employer.dashboard') }}">Кабинет работодателя</a>
               <a href="{{ url_for('employer.vacancies') }}">Мои вакансии</a>
+              <a href="{{ url_for('employer.analytics') }}">Аналитика</a>
+              {% if current_user.role == 'university' %}
+                <a href="{{ url_for('employer.students') }}">Студенты вуза</a>
+              {% endif %}
               <a href="{{ url_for('profiles.talent') }}">База соискателей</a>
               <a href="{{ url_for('employer.company_edit') }}">Профиль компании</a>
               <a href="{{ url_for('employer.billing') }}">Тариф и оплата</a>
@@ -72,6 +84,7 @@
               <a href="{{ url_for('profiles.resume') }}">Моё резюме</a>
               <a href="{{ url_for('jobs.my_applications') }}">Мои отклики</a>
               <a href="{{ url_for('assessment.index') }}">Оценка резюме</a>
+              <a href="{{ url_for('jobs.saved') }}">Закладки</a>
             {% endif %}
             <div class="usermenu__sep"></div>
             <a href="{{ url_for('profiles.detail', user_id=current_user.id) }}">Публичный профиль</a>
@@ -174,7 +187,7 @@
   </div>
 </footer>
 
-<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+<script src="{{ asset('js/app.js') }}" defer></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

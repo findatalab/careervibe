@@ -1,12 +1,17 @@
 """Безопасность: CSRF, заголовки, лимиты запросов, валидация загрузок."""
 from __future__ import annotations
 
+import hashlib
+import hmac
+import ipaddress
 import re
 import secrets
+import socket
 import threading
 import time
 from collections import deque
 from pathlib import Path
+from urllib.parse import urlparse
 
 from flask import abort, current_app, request, session
 
@@ -33,6 +38,45 @@ def validate_csrf() -> bool:
     return bool(expected) and bool(supplied) and secrets.compare_digest(expected, supplied)
 
 
+# ---------------------------------------------------------------------------
+# Защита форм от ботов: скрытое поле и минимальное время заполнения
+# ---------------------------------------------------------------------------
+FORM_TS_FIELD = "_ts"
+HONEYPOT_FIELD = "website"
+
+
+def form_token() -> str:
+    """Метка времени с подписью: позволяет отсечь мгновенные отправки ботов."""
+    stamp = str(int(time.time()))
+    key = str(current_app.config.get("SECRET_KEY", "")).encode()
+    signature = hmac.new(key, f"{stamp}:{session.get(CSRF_SESSION_KEY, '')}".encode(), hashlib.sha256)
+    return f"{stamp}.{signature.hexdigest()[:32]}"
+
+
+def check_form_token(value: str, *, min_age: int = 1, max_age: int = 4 * 3600) -> bool:
+    """Проверяет подпись и возраст формы. False — отправка похожа на автоматическую."""
+    if not value or "." not in value:
+        return False
+    stamp, signature = value.split(".", 1)
+    if not stamp.isdigit():
+        return False
+    key = str(current_app.config.get("SECRET_KEY", "")).encode()
+    expected = hmac.new(key, f"{stamp}:{session.get(CSRF_SESSION_KEY, '')}".encode(), hashlib.sha256)
+    if not secrets.compare_digest(expected.hexdigest()[:32], signature):
+        return False
+    age = int(time.time()) - int(stamp)
+    return min_age <= age <= max_age
+
+
+def bot_guard() -> bool:
+    """Возвращает True, если отправка формы выглядит человеческой."""
+    if not current_app.config.get("FORM_GUARD_ENABLED", True):
+        return True
+    if (request.form.get(HONEYPOT_FIELD) or "").strip():
+        return False
+    return check_form_token(request.form.get(FORM_TS_FIELD, ""))
+
+
 def _csrf_protect():
     if not current_app.config.get("CSRF_ENABLED", True):
         return None
@@ -49,6 +93,9 @@ def security_headers(response):
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+    response.headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
+    response.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")
     response.headers.setdefault(
         "Content-Security-Policy",
         "default-src 'self'; "
@@ -57,6 +104,7 @@ def security_headers(response):
         "script-src 'self'; "
         "font-src 'self'; "
         "connect-src 'self'; "
+        "object-src 'none'; "
         "form-action 'self'; "
         "base-uri 'self'; "
         "frame-ancestors 'none'",
@@ -208,6 +256,31 @@ def store_upload(storage, *, images_only: bool = False) -> dict:
         "mime": mime,
         "size": size,
     }
+
+
+def upload_headers(response, *, mime: str):
+    """Заголовки для отдачи пользовательских файлов с отдельного пути."""
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Content-Security-Policy"] = "default-src 'none'; img-src 'self' data:; style-src 'none'"
+    if not (mime or "").startswith("image/"):
+        response.headers["Content-Disposition"] = "attachment"
+    return response
+
+
+def safe_outbound_url(url: str) -> str:
+    """Проверяет адрес внешнего API: только http(s) и не во внутреннюю сеть."""
+    parsed = urlparse(url)
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+        raise ValueError("Недопустимый адрес внешнего сервиса")
+    try:
+        addresses = {info[4][0] for info in socket.getaddrinfo(parsed.hostname, parsed.port or 443)}
+    except OSError as error:
+        raise ValueError("Не удалось разрешить адрес внешнего сервиса") from error
+    for address in addresses:
+        ip = ipaddress.ip_address(address)
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
+            raise ValueError("Внешний сервис находится во внутренней сети")
+    return url
 
 
 def safe_next(target: str | None, fallback: str = "/") -> str:

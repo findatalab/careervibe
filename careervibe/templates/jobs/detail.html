@@ -90,6 +90,19 @@
         </div>
       {% endif %}
 
+      {% if current_user %}
+        <div class="sidebar__block">
+          <form method="post" action="{{ url_for('jobs.toggle_saved', vacancy_id=vacancy.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <button class="btn btn--secondary btn--block" type="submit">
+              {{ icon('star', 18) }}
+              <span>{% if is_saved %}Убрать из закладок{% else %}Сохранить вакансию{% endif %}</span>
+            </button>
+          </form>
+        </div>
+      {% endif %}
+
       <div class="sidebar__block">
         <h2 class="sidebar__title">
           {% if can_apply %}Откликнуться{% elif my_application %}Ваш отклик{% else %}Условия отклика{% endif %}

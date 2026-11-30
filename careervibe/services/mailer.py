@@ -22,7 +22,7 @@ from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
 
-from flask import current_app, render_template, url_for
+from flask import current_app, has_request_context, render_template, url_for
 
 from ..db import execute, insert, query, utcnow
 
@@ -165,7 +165,14 @@ def peek_token(token: str, kind: str):
 
 
 def _link(endpoint: str, **values) -> str:
-    return url_for(endpoint, _external=True, **values)
+    """Абсолютная ссылка на SITE_URL: работает и вне запроса (CLI, задачи)."""
+    if has_request_context():
+        path = url_for(endpoint, **values)
+    else:
+        with current_app.test_request_context("/"):
+            path = url_for(endpoint, **values)
+    base = (current_app.config.get("SITE_URL") or "").rstrip("/")
+    return f"{base}{path}" if base else path
 
 
 def send_verification(user) -> bool:

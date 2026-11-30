@@ -17,7 +17,7 @@ from flask import (
 
 from ..auth import current_user, login_required
 from ..db import insert, query, scalar, utcnow
-from ..security import rate_limit, safe_next
+from ..security import rate_limit, safe_next, upload_headers
 from ..utils import paginate
 
 bp = Blueprint("public", __name__)
@@ -131,8 +131,9 @@ def uploaded_file(name: str):
         abort(404)
     directory = current_app.config["UPLOAD_DIR"]
     response = send_from_directory(directory, name, max_age=31536000, conditional=True)
-    response.headers["Content-Disposition"] = f'inline; filename="{name}"'
-    return response
+    row = query("SELECT mime FROM attachments WHERE stored_name = ?", (name,), one=True)
+    mime = row["mime"] if row else "application/octet-stream"
+    return upload_headers(response, mime=mime)
 
 
 @bp.post("/report")
@@ -179,6 +180,19 @@ def robots():
         "Disallow: /talent\n"
         "Disallow: /dashboard\n"
         f"Sitemap: {current_app.config['SITE_URL'].rstrip('/')}/sitemap.xml\n"
+    )
+    return current_app.response_class(body, mimetype="text/plain")
+
+
+@bp.get("/.well-known/security.txt")
+def security_txt():
+    contact = current_app.config["CONTACT_EMAIL"]
+    expires = "2027-12-31T23:59:59Z"
+    body = (
+        f"Contact: mailto:{contact}\n"
+        "Preferred-Languages: ru, en\n"
+        f"Canonical: {current_app.config['SITE_URL'].rstrip('/')}/.well-known/security.txt\n"
+        f"Expires: {expires}\n"
     )
     return current_app.response_class(body, mimetype="text/plain")
 

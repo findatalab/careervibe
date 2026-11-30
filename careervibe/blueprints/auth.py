@@ -9,8 +9,8 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from ..auth import current_user, login_required, login_user, logout_user
 from ..db import execute, insert, query, utcnow
-from ..security import limiter, rate_limit, safe_next
-from ..services import mailer
+from ..security import bot_guard, client_ip, rate_limit, safe_next
+from ..services import mailer, throttle
 from ..services.audit import log_event
 from ..utils import is_email, normalize_skills, unique_slug, validate_password
 
@@ -25,20 +25,31 @@ def login():
     next_url = request.values.get("next", "")
     if request.method == "POST":
         rate_limit("login", 12, 900)
+        if not bot_guard():
+            flash("Не удалось отправить форму. Обновите страницу и попробуйте снова.", "error")
+            return render_template("auth/login.html", email="", next_url=next_url), 400
+
         email = (request.form.get("email") or "").strip().lower()
         password = request.form.get("password") or ""
-        if not limiter.hit(f"login-email:{email}", 6, 900):
-            flash("Слишком много попыток входа. Попробуйте через 15 минут.", "error")
+        ip = client_ip()
+
+        wait = throttle.lockout_seconds(email, ip)
+        if wait > 0:
+            minutes = max(1, (wait + 59) // 60)
+            flash(f"Слишком много попыток входа. Повторите через {minutes} мин.", "error")
             return render_template("auth/login.html", email=email, next_url=next_url), 429
 
         user = query("SELECT * FROM users WHERE email = ?", (email,), one=True)
         if user is None or not check_password_hash(user["password_hash"], password):
+            throttle.note_failure(email, ip)
+            log_event("login_failed", "user", user["id"] if user else None, meta=f"ip={ip}")
             flash("Неверная почта или пароль.", "error")
             return render_template("auth/login.html", email=email, next_url=next_url), 401
         if not user["is_active"]:
             flash("Учётная запись заблокирована. Напишите в поддержку.", "error")
             return render_template("auth/login.html", email=email, next_url=next_url), 403
 
+        throttle.note_success(email, ip)
         login_user(user)
         log_event("login", "user", user["id"])
         if not user["email_verified_at"]:
@@ -65,7 +76,12 @@ def register():
     }
 
     if request.method == "POST":
-        rate_limit("register", 10, 3600)
+        rate_limit("register", 6, 3600)
+        if not bot_guard():
+            flash("Не удалось отправить форму. Обновите страницу и попробуйте снова.", "error")
+            return render_template(
+                "auth/register.html", form=form, skills_preview=normalize_skills(""), errors=[]
+            ), 400
         errors: list[str] = []
         nickname = form["nickname"]
         email = form["email"]
@@ -242,7 +258,8 @@ def reset_password(token: str):
             return redirect(url_for("auth.forgot_password"))
 
         execute(
-            "UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?",
+            "UPDATE users SET password_hash = ?, session_version = session_version + 1, "
+            "updated_at = ? WHERE id = ?",
             (generate_password_hash(password, method="scrypt"), utcnow(), user_id),
         )
         log_event("password_reset", "user", user_id)

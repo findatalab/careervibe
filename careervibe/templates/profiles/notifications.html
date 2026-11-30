@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Уведомления — {{ site_name }}{% endblock %}
+{% block content %}
+<div class="container py-24">
+  <nav class="breadcrumbs" aria-label="Навигация">
+    <a href="{{ url_for('profiles.dashboard') }}">Кабинет</a>
+    <span aria-hidden="true">/</span>
+    <span>Уведомления</span>
+  </nav>
+
+  <div class="page-head page-head--flush">
+    <div class="page-head__row">
+      <div>
+        <h1>Уведомления</h1>
+        <p class="page-head__lead">Отклики, ответы в сообществе и изменения статусов.</p>
+      </div>
+      {% if items %}
+        <form method="post" action="{{ url_for('profiles.notifications_read') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ url_for('profiles.notifications_page') }}">
+          <button class="btn btn--secondary" type="submit">Отметить всё прочитанным</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if items %}
+    <ul class="notify-list">
+      {% for item in items %}
+        <li class="notify-item{% if not item.is_read %} notify-item--unread{% endif %}">
+          <div class="notify-item__main">
+            <p class="notify-item__title">
+              {% if item.url %}<a href="{{ item.url }}">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}
+            </p>
+            {% if item.body %}<p class="notify-item__body">{{ item.body }}</p>{% endif %}
+            <p class="notify-item__meta">{{ item.created_at|timeago }}{% if not item.is_read %} · новое{% endif %}</p>
+          </div>
+          {% if not item.is_read %}
+            <form method="post" action="{{ url_for('profiles.notifications_read') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="notification_id" value="{{ item.id }}">
+              <input type="hidden" name="next" value="{{ url_for('profiles.notifications_page') }}">
+              <button class="link-button" type="submit">Прочитано</button>
+            </form>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="empty">
+      <p class="empty__title">Уведомлений нет</p>
+      <p class="empty__text">Здесь появятся ответы на ваши вопросы и изменения статусов откликов.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -20,10 +20,10 @@ from flask import (
 from ..auth import company_for, is_admin, login_required, roles_required
 from ..db import execute, insert, query, scalar, utcnow
 from ..domain import APPLICATION_STATUSES, COMPANY_KINDS
-from ..security import safe_next, store_upload
-from ..services import boosts, plans
+from ..security import rate_limit, safe_next, store_upload
+from ..services import boosts, notifications, plans
 from ..services.audit import log_event
-from ..utils import unique_slug
+from ..utils import like_pattern, unique_slug
 
 bp = Blueprint("employer", __name__, url_prefix="/employer")
 
@@ -256,3 +256,195 @@ def boost_vacancy(vacancy_id: int):
     ok, message = boosts.boost_vacancy(vacancy, company, plans.plan_of(company))
     flash(message, "success" if ok else "warning")
     return redirect(safe_next(request.form.get("next"), url_for("employer.vacancies")))
+
+
+# ---------------------------------------------------------------------------
+# Аналитика откликов
+# ---------------------------------------------------------------------------
+@bp.get("/analytics")
+@login_required
+@roles_required("employer", "university", "admin")
+def analytics():
+    company = _company_required()
+    if company is None:
+        return redirect(url_for("employer.company_edit"))
+
+    rows = query(
+        """
+        SELECT v.id, v.title, v.status, v.views,
+               COUNT(a.id) AS applications,
+               SUM(CASE WHEN a.status IN ('shortlisted', 'invited') THEN 1 ELSE 0 END) AS shortlisted,
+               SUM(CASE WHEN a.status = 'invited' THEN 1 ELSE 0 END) AS invited,
+               AVG(a.match_score) AS avg_score
+          FROM vacancies v
+          LEFT JOIN applications a ON a.vacancy_id = v.id
+         WHERE v.company_id = ?
+         GROUP BY v.id
+         ORDER BY applications DESC, v.views DESC
+         LIMIT 50
+        """,
+        (company["id"],),
+    )
+    totals = {
+        "views": sum(row["views"] or 0 for row in rows),
+        "applications": sum(row["applications"] or 0 for row in rows),
+        "shortlisted": sum(row["shortlisted"] or 0 for row in rows),
+        "invited": sum(row["invited"] or 0 for row in rows),
+    }
+    totals["conversion"] = round(totals["applications"] / totals["views"] * 100) if totals["views"] else 0
+
+    since = (datetime.now(timezone.utc) - timedelta(days=29)).strftime("%Y-%m-%d")
+    by_day = query(
+        """
+        SELECT substr(a.created_at, 1, 10) AS day, COUNT(*) AS total
+          FROM applications a
+          JOIN vacancies v ON v.id = a.vacancy_id
+         WHERE v.company_id = ? AND a.created_at >= ?
+         GROUP BY day ORDER BY day
+        """,
+        (company["id"], since),
+    )
+    counts = {row["day"]: row["total"] for row in by_day}
+    days = []
+    for offset in range(29, -1, -1):
+        day = (datetime.now(timezone.utc) - timedelta(days=offset)).strftime("%Y-%m-%d")
+        days.append({"day": day, "total": counts.get(day, 0), "label": day[8:10] + "." + day[5:7]})
+    peak = max([item["total"] for item in days] + [1])
+
+    return render_template(
+        "employer/analytics.html",
+        company=company,
+        rows=rows,
+        totals=totals,
+        days=days,
+        peak=peak,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Кабинет вуза: свои студенты
+# ---------------------------------------------------------------------------
+@bp.get("/students")
+@login_required
+@roles_required("university", "admin")
+def students():
+    company = _company_required()
+    if company is None:
+        return redirect(url_for("employer.company_edit"))
+
+    q = (request.args.get("q") or "").strip()
+    year = request.args.get("year", type=int)
+    city = (request.args.get("city") or "").strip()
+
+    conditions = ["u.role = 'student'", "u.is_active = 1", "u.university = ?"]
+    params: list = [company["name"]]
+    if q:
+        conditions.append("(u.first_name LIKE ? ESCAPE '\\' OR u.last_name LIKE ? ESCAPE '\\' OR u.nickname LIKE ? ESCAPE '\\')")
+        params += [like_pattern(q)] * 3
+    if year:
+        conditions.append("u.graduation_year = ?")
+        params.append(year)
+    if city:
+        conditions.append("u.city = ?")
+        params.append(city)
+
+    where = " AND ".join(conditions)
+    rows = query(
+        f"""
+        SELECT u.id, u.nickname, u.first_name, u.last_name, u.university, u.faculty,
+               u.graduation_year, u.city, u.skills, u.headline, u.avatar, u.last_seen_at,
+               r.title AS resume_title, r.skills AS resume_skills
+          FROM users u
+          LEFT JOIN resumes r ON r.user_id = u.id
+         WHERE {where}
+         ORDER BY (u.last_seen_at IS NOT NULL) DESC, u.last_seen_at DESC, u.id DESC
+         LIMIT 200
+        """,
+        tuple(params),
+    )
+    cities = query(
+        "SELECT DISTINCT city FROM users WHERE role = 'student' AND university = ? AND city != '' ORDER BY city",
+        (company["name"],),
+    )
+    years = query(
+        "SELECT DISTINCT graduation_year FROM users WHERE role = 'student' AND university = ? "
+        "AND graduation_year IS NOT NULL ORDER BY graduation_year DESC",
+        (company["name"],),
+    )
+    vacancies = query(
+        "SELECT id, title FROM vacancies WHERE company_id = ? AND status = 'published' ORDER BY id DESC",
+        (company["id"],),
+    )
+    return render_template(
+        "employer/students.html",
+        company=company,
+        students=rows,
+        cities=[row["city"] for row in cities],
+        years=[row["graduation_year"] for row in years],
+        vacancies=vacancies,
+        filters={"q": q, "year": year, "city": city},
+    )
+
+
+@bp.get("/students.csv")
+@login_required
+@roles_required("university", "admin")
+def students_csv():
+    company = company_for(g.user)
+    if company is None:
+        abort(404)
+    rows = query(
+        """
+        SELECT u.first_name, u.last_name, u.nickname, u.university, u.faculty,
+               u.graduation_year, u.city, u.skills, u.email, r.title AS resume_title
+          FROM users u LEFT JOIN resumes r ON r.user_id = u.id
+         WHERE u.role = 'student' AND u.is_active = 1 AND u.university = ?
+         ORDER BY u.last_name, u.first_name
+        """,
+        (company["name"],),
+    )
+
+    def cell(value) -> str:
+        text = "" if value is None else str(value)
+        return '"' + text.replace('"', '""') + '"'
+
+    header = ["Фамилия", "Имя", "Ник", "Вуз", "Факультет", "Год выпуска", "Город", "Навыки", "Почта", "Резюме"]
+    lines = [";".join(header)]
+    for row in rows:
+        lines.append(";".join(cell(row[key]) for key in row.keys()))  # noqa: SIM118 — sqlite3.Row
+    body = "\ufeff" + "\r\n".join(lines)
+    response = current_app.response_class(body, mimetype="text/csv; charset=utf-8")
+    response.headers["Content-Disposition"] = f'attachment; filename="{company["slug"]}-students.csv"'
+    return response
+
+
+@bp.post("/students/recommend")
+@login_required
+@roles_required("university", "admin")
+def recommend_vacancy():
+    company = _company_required()
+    if company is None:
+        return redirect(url_for("employer.company_edit"))
+    rate_limit("recommend", 20, 3600, by_user=True)
+    vacancy_id = request.form.get("vacancy_id", type=int)
+    vacancy = query(
+        "SELECT id, title FROM vacancies WHERE id = ? AND company_id = ? AND status = 'published'",
+        (vacancy_id, company["id"]),
+        one=True,
+    )
+    if vacancy is None:
+        abort(404)
+    recipients = query(
+        "SELECT id FROM users WHERE role = 'student' AND is_active = 1 AND university = ? LIMIT 1000",
+        (company["name"],),
+    )
+    sent = notifications.notify_many(
+        [row["id"] for row in recipients],
+        f"Вакансия для студентов {company['name']}",
+        body=f"Карьерный центр рекомендует: «{vacancy['title']}».",
+        url=url_for("jobs.detail", vacancy_id=vacancy["id"]),
+        kind="recommendation",
+    )
+    log_event("university.recommend", "vacancy", vacancy["id"], {"students": sent})
+    flash(f"Рекомендация отправлена студентам: {sent}.", "success")
+    return redirect(url_for("employer.students"))

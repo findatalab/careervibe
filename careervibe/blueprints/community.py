@@ -19,6 +19,7 @@ from flask import (
 from ..auth import current_user, is_admin, login_required
 from ..db import execute, insert, query, scalar, utcnow
 from ..security import rate_limit, safe_next, store_upload
+from ..services import notifications
 from ..services.audit import log_event
 from ..utils import like_pattern, normalize_skills, paginate, render_markdown
 
@@ -437,6 +438,14 @@ def add_answer(question_id: int):
     for error in _attach_files(None, answer_id):
         flash(error, "error")
     log_event("answer.create", "answer", answer_id)
+    if question["user_id"] != current_user()["id"]:
+        notifications.notify(
+            question["user_id"],
+            "Новый ответ на ваш вопрос",
+            body=f"{current_user()['first_name'] or current_user()['nickname']} ответил в обсуждении.",
+            url=url_for("community.question_detail", question_id=question_id) + f"#answer-{answer_id}",
+            kind="answer",
+        )
     flash("Ответ опубликован.", "success")
     return redirect(url_for("community.question_detail", question_id=question_id) + f"#answer-{answer_id}")
 
@@ -532,6 +541,15 @@ def best_answer(answer_id: int):
     execute("UPDATE answers SET is_best = 0 WHERE question_id = ?", (answer["question_id"],))
     if not answer["is_best"]:
         execute("UPDATE answers SET is_best = 1 WHERE id = ?", (answer_id,))
+        author = query("SELECT user_id FROM answers WHERE id = ?", (answer_id,), one=True)
+        if author and author["user_id"] != current_user()["id"]:
+            notifications.notify(
+                author["user_id"],
+                "Ваш ответ признан лучшим",
+                body="Автор вопроса отметил ваш ответ как лучший.",
+                url=url_for("community.question_detail", question_id=answer["question_id"]) + f"#answer-{answer_id}",
+                kind="answer",
+            )
         flash("Ответ отмечен как лучший.", "success")
     else:
         flash("Отметка лучшего ответа снята.", "info")

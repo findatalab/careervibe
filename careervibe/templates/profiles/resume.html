@@ -11,11 +11,16 @@
   </nav>
 
   <div class="page-head">
-    <h1>Резюме</h1>
-    <p class="page-head__lead">
-      Резюме прикладывается к каждому отклику и участвует в оценке соответствия вакансии.
-      Пишите конкретно: инструменты, задачи, результаты.
-    </p>
+    <div class="page-head__row">
+      <div>
+        <h1>Резюме</h1>
+        <p class="page-head__lead">
+          Резюме прикладывается к каждому отклику и участвует в оценке соответствия вакансии.
+          Пишите конкретно: инструменты, задачи, результаты.
+        </p>
+      </div>
+      <a class="btn btn--secondary" href="{{ url_for('profiles.resume_print') }}" target="_blank" rel="noopener">Версия для печати</a>
+    </div>
   </div>
 
   <div class="grid grid--sidebar py-24">

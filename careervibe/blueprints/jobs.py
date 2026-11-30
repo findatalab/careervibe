@@ -19,8 +19,8 @@ from flask import (
 from ..auth import company_for, current_user, is_admin, login_required, roles_required
 from ..db import execute, insert, query, scalar, utcnow
 from ..domain import APPLICATION_STATUSES, EMPLOYMENT, WORK_MODES
-from ..security import safe_next
-from ..services import assessment, plans
+from ..security import rate_limit, safe_next
+from ..services import assessment, notifications, plans
 from ..services.audit import log_event
 from ..utils import like_pattern, paginate, parse_int
 
@@ -157,6 +157,15 @@ def detail(vacancy_id: int):
     my_application = None
     can_apply = False
     resume = None
+    is_saved = False
+    if user:
+        is_saved = bool(
+            query(
+                "SELECT 1 FROM saved_vacancies WHERE user_id = ? AND vacancy_id = ?",
+                (user["id"], vacancy_id),
+                one=True,
+            )
+        )
     if user and user["role"] == "student":
         my_application = query(
             "SELECT * FROM applications WHERE vacancy_id = ? AND user_id = ?",
@@ -193,6 +202,7 @@ def detail(vacancy_id: int):
         can_apply=can_apply,
         resume=resume,
         applications_count=applications_count,
+        is_saved=is_saved,
     )
 
 
@@ -448,6 +458,14 @@ def apply(vacancy_id: int):
         },
     )
     log_event("application.create", "application", application_id, {"vacancy_id": vacancy_id})
+    notifications.notify(
+        vacancy["company_owner_id"],
+        f"Новый отклик на «{vacancy['title']}»",
+        body=f"{g.user['first_name'] or g.user['nickname']} откликнулся на вакансию. "
+        f"Оценка соответствия: {result.score} из 100.",
+        url=url_for("jobs.vacancy_applications", vacancy_id=vacancy_id),
+        kind="application",
+    )
     flash("Отклик отправлен. Статус смотрите в разделе «Мои отклики».", "success")
     return redirect(url_for("jobs.my_applications"))
 
@@ -634,5 +652,57 @@ def application_status(application_id: int):
         (status, utcnow(), application_id),
     )
     log_event("application.status", "application", application_id, {"status": status})
+    if status != "new" and row["user_id"]:
+        label = APPLICATION_STATUSES.get(status, status)
+        notifications.notify(
+            row["user_id"],
+            f"Статус отклика: {label}",
+            body=f"Работодатель обновил статус вашего отклика №{application_id}.",
+            url=url_for("jobs.my_applications"),
+            kind="application",
+        )
     flash("Статус отклика обновлён.", "success")
     return redirect(url_for("jobs.vacancy_applications", vacancy_id=row["vacancy_id"]))
+
+
+# ---------------------------------------------------------------------------
+# Закладки вакансий
+# ---------------------------------------------------------------------------
+@bp.post("/jobs/<int:vacancy_id>/save")
+@login_required
+def toggle_saved(vacancy_id: int):
+    rate_limit("save", 120, 3600, by_user=True)
+    vacancy = _get_vacancy(vacancy_id)
+    saved = query(
+        "SELECT 1 FROM saved_vacancies WHERE user_id = ? AND vacancy_id = ?",
+        (g.user["id"], vacancy_id),
+        one=True,
+    )
+    if saved:
+        execute(
+            "DELETE FROM saved_vacancies WHERE user_id = ? AND vacancy_id = ?",
+            (g.user["id"], vacancy_id),
+        )
+        flash("Вакансия убрана из закладок.", "info")
+    else:
+        insert(
+            "saved_vacancies",
+            {"user_id": g.user["id"], "vacancy_id": vacancy_id, "created_at": utcnow()},
+        )
+        flash(f"Вакансия «{vacancy['title']}» в закладках.", "success")
+    return redirect(_back(url_for("jobs.detail", vacancy_id=vacancy_id)))
+
+
+@bp.get("/saved")
+@login_required
+def saved():
+    rows = query(
+        VACANCY_SELECT
+        + """
+          JOIN saved_vacancies s ON s.vacancy_id = v.id
+         WHERE s.user_id = ?
+         ORDER BY s.created_at DESC
+        """,
+        (g.user["id"],),
+    )
+    return render_template("jobs/saved.html", vacancies=rows)
