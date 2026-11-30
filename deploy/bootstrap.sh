@@ -28,6 +28,13 @@ die() { printf '\033[1;31mОШИБКА:\033[0m %s\n' "$*" >&2; exit 1; }
 # --- 1. Пакеты ---------------------------------------------------------------
 log "Ставим системные пакеты"
 export DEBIAN_FRONTEND=noninteractive
+# на свежем сервере apt-daily может держать блокировку пакетного менеджера
+for _ in $(seq 1 100); do
+    if ! fuser /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock /var/lib/apt/lists/lock >/dev/null 2>&1; then
+        break
+    fi
+    sleep 3
+done
 apt-get update -qq
 apt-get install -y -qq python3 python3-venv python3-pip nginx rsync curl ca-certificates sudo \
     >/dev/null
